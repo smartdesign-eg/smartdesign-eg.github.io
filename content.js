@@ -33,7 +33,7 @@ const ORDER = {
 
 // بتتغير لوحدها لما صورة تتبدل من لوحة التحكم، عشان المتصفح يجيب الصورة الجديدة
 const VERSIONS = {
-  "home/research": 1797691012619,
+  "home/research": 1797699825685,
   "home/posters": 1797691012619,
   "home/flyers": 1797691012619,
   "home/brochures": 1797691012619,
