@@ -569,7 +569,7 @@ if(matchMedia("(hover:hover) and (pointer:fine)").matches){
   const depth=()=>{if(!hh)hh=heroEl.offsetHeight;const s=scrollY;if(s>hh+40||$("home").hidden)return;
     lays.forEach((l,i)=>{const k=[.34,.22,.12][i],m=[8,16,28][i];l.style.transform=`translate3d(${(px*m).toFixed(1)}px,${(s*k+py*m).toFixed(1)}px,0)`})};
   if(!matchMedia("(hover:hover) and (pointer:fine)").matches&&"DeviceOrientationEvent" in window&&typeof DeviceOrientationEvent.requestPermission!=="function"){let pf=0,b0=null;
-    addEventListener("deviceorientation",e=>{if(e.gamma==null||scrollY>hh+40)return;if(b0===null)b0=e.beta;px=Math.max(-.5,Math.min(.5,e.gamma/50));py=Math.max(-.5,Math.min(.5,(e.beta-b0)/50));if(!pf)pf=requestAnimationFrame(()=>{pf=0;depth()})},{passive:true})}
+    addEventListener("deviceorientation",e=>{if(e.gamma==null||scrollY>hh+40)return;if(b0===null)b0=e.beta;const nx=Math.max(-.5,Math.min(.5,e.gamma/50)),ny=Math.max(-.5,Math.min(.5,(e.beta-b0)/50));if(Math.abs(nx-px)<.006&&Math.abs(ny-py)<.006)return;px=px+(nx-px)*.5;py=py+(ny-py)*.5;if(!pf)pf=requestAnimationFrame(()=>{pf=0;depth()})},{passive:true})}
   if(matchMedia("(hover:hover) and (pointer:fine)").matches){let pf=0;heroEl.addEventListener("pointermove",e=>{px=e.clientX/innerWidth-.5;py=e.clientY/innerHeight-.5;if(!pf)pf=requestAnimationFrame(()=>{pf=0;depth()})},{passive:true})}
   const tick=()=>{f=0;if(!H)size();depth();const p=H>0?Math.min(1,scrollY/H):0;bar.style.transform="scaleX("+p.toFixed(4)+")";
     const n=scrollY>8,u=scrollY>innerHeight*.8; if(n!==navOn){navOn=n;nav.classList.toggle("up",n)} if(u!==upOn){upOn=u;up.classList.toggle("show",u)}
@@ -591,6 +591,23 @@ all(".reveal,[data-count],[data-num]").forEach(e=>watch.observe(e));
 rise(all(".tile")); window.SD_OK=1;
 { const cards=[...all(".o-card[data-id]")], list=cards.map(c=>WORKS.find(w=>w.id===c.dataset.id)).filter(Boolean);
   cards.forEach(c=>{const w=WORKS.find(x=>x.id===c.dataset.id);if(w)c.addEventListener("click",()=>{const m=c.querySelector("img");show(w,m.currentSrc||m.src,list);zoomFrom(m)})}) }
+// a second ring round the logo: more real designs, one from each section in turn (those not already in the first ring), turning the other way
+{ const scene=document.querySelector(".o-scene"), first=new Set([...all(".o-card[data-id]")].map(c=>c.dataset.id));
+  if(scene&&document.documentElement.dataset.motion!=="none"){
+    const pref=["research","brochures","slides","cards","flyers","posters","boxes","labels","team"].filter(k=>CATS[k]), lists=pref.map(k=>worksOf(k).filter(w=>!first.has(w.id)&&!w.video));
+    const n=phone.matches?8:10, pick=[]; for(let i=0;pick.length<n&&i<8;i++) for(const l of lists){const w=l[i]; if(w&&pick.length<n) pick.push(w)}
+    if(pick.length>=4){
+      const ring=el("div","o-ring o-ring2"); ring.setAttribute("aria-hidden","true");
+      const items=pick.map((w,i)=>{const p=el("span","o-pos"),c=el("span","o-card"),m=new Image(),src=coversOf(w);p.style.setProperty("--a",(i*360/pick.length+360/pick.length/2).toFixed(2)+"deg");
+        c.dataset.id=w.id;m.alt="";m.decoding="async";m.fetchPriority="low";m.onerror=()=>{src.shift();if(src[0])m.src=src[0];else m.onerror=null};m.src=src[0];c.append(m);p.append(c);
+        c.addEventListener("click",()=>{show(w,m.currentSrc||m.src,pick);zoomFrom(m)});
+        return [p,c,m]});
+      // each picture is decoded and its shape known before the ring is put in, so nothing in it changes size while it turns
+      Promise.all(items.map(([,c,m])=>(m.decode?m.decode():Promise.reject()).catch(()=>new Promise(r=>{if(m.complete)r();else{m.addEventListener("load",r,{once:true});m.addEventListener("error",r,{once:true})}})).then(()=>{if(m.naturalWidth)c.style.setProperty("--ar",(m.naturalWidth/m.naturalHeight).toFixed(3))})))
+        .then(()=>requestAnimationFrame(()=>{ring.append(...items.map(x=>x[0]));scene.insertBefore(ring,scene.querySelector(".ring"))}));
+    }
+  }
+}
 function belt(){
   // a mixed run of covers: one from each section in turn
   const pref=["posters","brochures","research","flyers","cards","labels","team","boxes","slides"].filter(k=>CATS[k]);

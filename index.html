@@ -28,7 +28,7 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <script src="content.js?v=1219177003" defer></script>
-<script src="site.js?v=1219181000" defer></script>
+<script src="site.js?v=1219182000" defer></script>
 <script>if(/[?&]perf/.test(location.search)){var p=document.createElement("script");p.src="perf.js?v=3";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
@@ -800,7 +800,7 @@ html.vopen :is(main,.nav,.talk,.foot)::before,html.vopen :is(main,.nav,.talk,.fo
 .o-card{position:absolute;display:block;width:calc(var(--L) * min(1, var(--ar)));height:calc(var(--L) / max(1, var(--ar)));left:calc(var(--L) * min(1, var(--ar)) / -2);top:calc(var(--L) / max(1, var(--ar)) / -2);
   border-radius:8px;overflow:hidden;background:#0d2c31;box-shadow:0 18px 34px -12px #000e,0 0 0 1px #f7dfa055;transform:rotateY(0) rotateX(20deg);animation:orB 60s linear infinite;cursor:pointer}
 @keyframes orB{to{transform:rotateY(1turn) rotateX(20deg)}}
-.o-card img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;animation:oin 1.4s cubic-bezier(.2,.8,.2,1) .7s both}
+.o-card img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;animation:oin 1.4s cubic-bezier(.2,.8,.2,1) .7s backwards}
 .o-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(140deg,#ffffff4d,#fff0 38%,#0000 62%,#00000047)}
 @keyframes oin{from{opacity:0}}
 .stage .ring{position:absolute;display:block;left:calc(var(--lw) / -2);top:calc(var(--lw) / -2);width:var(--lw);height:var(--lw);transform:translateZ(1px)}
@@ -893,8 +893,8 @@ html.vopen .rails,html.vopen .spot{display:none}
 @keyframes twk2{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:.95;transform:scale(1) rotate(40deg)}70%{opacity:.5;transform:scale(.7) rotate(70deg)}}
 /* every home tile and section card lights its edge once as it comes in */
 .tile:not(.cta)::after,.card::after{content:"";position:absolute;inset:0;z-index:4;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px #f7dfa0d9,inset 0 0 28px #e6b95e59;opacity:0}
-.tile.in:not(.cta)::after{animation:tglow 1.7s ease-out calc(var(--d,0s) + .55s) both}
-.card.in::after{animation:tglow 1.5s ease-out calc(var(--d,0s) + .45s) both}
+.tile.in:not(.cta)::after{animation:tglow 1.7s ease-out calc(var(--d,0s) + .55s) backwards}
+.card.in::after{animation:tglow 1.5s ease-out calc(var(--d,0s) + .45s) backwards}
 @keyframes tglow{0%{opacity:0}28%{opacity:1}100%{opacity:0}}
 /* the review that comes to the middle sends a ring of light out of its quote mark */
 .say i::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #f7dfa0;opacity:0;pointer-events:none}
@@ -904,6 +904,7 @@ html.vopen .rails,html.vopen .spot{display:none}
 @media(hover:hover){.track button::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:40%;pointer-events:none;background:linear-gradient(100deg,#fff0,#ffffff59 50%,#fff0);transform:translateX(-160%) skewX(-16deg)}
   .track button:hover::after{transition:transform .9s cubic-bezier(.3,.7,.2,1);transform:translateX(330%) skewX(-16deg)}}
 .off .lsweep::before,.off .twk b,.says.off .lsweep::before,.says.off .twk b,html.vopen .lsweep::before,html.vopen .twk b{animation-play-state:paused}
+.off>.lsweep,.off>.twk,.says.off>.lsweep,.says.off>.twk{display:none}
 [data-motion=soft] .rails,[data-motion=none] .rails,[data-motion=soft] .lsweep,[data-motion=none] .lsweep,[data-motion=soft] .twk,[data-motion=none] .twk,[data-motion=none] .spot{display:none}
 [data-motion=none] .tile::after,[data-motion=none] .card::after,[data-motion=none] .say i::after{animation:none!important}
 /* what people say flows like the strip above it: the run slides on the graphics side and rests while off screen, under a finger, or with a design open */
@@ -920,6 +921,24 @@ html.vopen .rails,html.vopen .spot{display:none}
 .way:nth-child(2)::after{animation-delay:.35s}.way:nth-child(3)::after{animation-delay:.7s}
 @keyframes waysw{0%,55%{transform:translateX(-160%) skewX(-16deg)}85%,100%{transform:translateX(380%) skewX(-16deg)}}
 .off .way::after,[data-motion=soft] .way::after{animation-play-state:paused}[data-motion=none] .way::after{display:none}
+/* ================= v7: a more finished look, a second ring of designs round the logo ================= */
+/* a small spaced label above each section title, and a fine gold line with a jewel between the home parts */
+.eyebrow{display:flex;align-items:center;gap:10px;width:max-content;margin-bottom:10px;font:700 11.5px/1 Cinzel,Georgia,serif;letter-spacing:.34em;color:var(--g1);direction:ltr}
+.eyebrow::before,.eyebrow::after{content:"";width:26px;height:1px;background:linear-gradient(90deg,#e6b95e00,var(--g1))}
+.eyebrow::after{transform:scaleX(-1)}
+.says-h .eyebrow,.orderbox .eyebrow{margin-inline:auto}
+.orderbox .eyebrow{margin-bottom:6px}
+.sep{position:relative;height:1px;width:min(1100px,86%);margin:0 auto;background:linear-gradient(90deg,#e6b95e00,#e6b95e66 30%,#3fbcb066 70%,#3fbcb000)}
+.sep i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:linear-gradient(135deg,#fff6d8,var(--g1) 45%,#c48c2c);transform:rotate(45deg);box-shadow:0 0 0 4px #081d27,0 0 14px #e6b95e8c}
+/* a second, wider ring of designs that turns the other way round the logo, a little smaller and further back */
+.o-ring2{--R2:calc(var(--R) * 1.26);transform:rotateX(-20deg) rotateY(0);animation:orA2 96s linear infinite}
+@keyframes orA2{from{transform:rotateX(-20deg) rotateY(0)}to{transform:rotateX(-20deg) rotateY(1turn)}}
+.o-ring2 .o-pos{transform:rotateY(var(--a)) translateZ(var(--R2)) rotateY(calc(var(--a) * -1))}
+.o-ring2 .o-card{--L:calc(var(--Lb) * .72);animation:orB2 96s linear infinite}
+.stage{--Lb:var(--L)}
+@keyframes orB2{from{transform:rotateY(0) rotateX(20deg)}to{transform:rotateY(-1turn) rotateX(20deg)}}
+@media(max-width:700px){.o-ring2{--R2:calc(var(--R) * 1.2)}}
+.off .o-ring2,.off .o-ring2 .o-card,html.vopen .o-ring2,html.vopen .o-ring2 .o-card{animation-play-state:paused}
 </style>
 </head>
 <body>
@@ -960,20 +979,22 @@ html.vopen .rails,html.vopen .spot{display:none}
   </div></div>
 
 
-  <section class="reel" aria-labelledby="reel-t"><div class="wrap reveal"><h2 data-k="reel.title" id="reel-t" data-ar="من شغلنا" data-en="From our work">من شغلنا</h2><i class="hl" aria-hidden="true"></i><p data-k="reel.text" data-ar="دوس على أي تصميم وافتحه." data-en="Tap any design to open it.">دوس على أي تصميم وافتحه.</p></div>
+  <section class="reel" aria-labelledby="reel-t"><div class="wrap reveal"><span class="eyebrow" aria-hidden="true">PORTFOLIO</span><h2 data-k="reel.title" id="reel-t" data-ar="من شغلنا" data-en="From our work">من شغلنا</h2><i class="hl" aria-hidden="true"></i><p data-k="reel.text" data-ar="دوس على أي تصميم وافتحه." data-en="Tap any design to open it.">دوس على أي تصميم وافتحه.</p></div>
     <div class="belt"><div class="track" id="track"></div></div>
     <div class="belt rev"><div class="track" id="track2"></div></div>
   </section>
 
+<div class="sep" aria-hidden="true"><i></i></div>
   <section class="says" aria-labelledby="says-t"><div class="wrap">
-    <div class="says-h reveal"><h2 data-k="says.title" id="says-t" data-ar="آراء الناس فينا" data-en="What people say about us">آراء الناس فينا</h2><i class="hl" aria-hidden="true"></i><p data-k="says.text" data-ar="من محادثاتنا على واتساب مع اللي اشتغلنا معاهم." data-en="From our WhatsApp chats with the people we worked with.">من محادثاتنا على واتساب مع اللي اشتغلنا معاهم.</p></div>
+    <div class="says-h reveal"><span class="eyebrow" aria-hidden="true">TESTIMONIALS</span><h2 data-k="says.title" id="says-t" data-ar="آراء الناس فينا" data-en="What people say about us">آراء الناس فينا</h2><i class="hl" aria-hidden="true"></i><p data-k="says.text" data-ar="من محادثاتنا على واتساب مع اللي اشتغلنا معاهم." data-en="From our WhatsApp chats with the people we worked with.">من محادثاتنا على واتساب مع اللي اشتغلنا معاهم.</p></div>
     <div class="says-row"><button class="says-go" id="says-prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div class="says-track" id="says"></div><button class="says-go" id="says-next" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
     <div class="says-dots" id="says-dots" aria-hidden="true"></div>
   </div></section>
 
+<div class="sep" aria-hidden="true"><i></i></div>
   <section class="how" id="order"><div class="wrap">
     <div class="orderbox reveal" id="orderbox">
-      <h2 data-k="order.title" class="pop-h ohead" data-ar="اكتب طلبك" data-en="Write your order">اكتب طلبك</h2><i class="hl" aria-hidden="true"></i>
+      <span class="eyebrow" aria-hidden="true">YOUR ORDER</span><h2 data-k="order.title" class="pop-h ohead" data-ar="اكتب طلبك" data-en="Write your order">اكتب طلبك</h2><i class="hl" aria-hidden="true"></i>
       <ol class="oflow" aria-label="Smart Design">
         <li><b>1</b><span data-k="order.step1" data-ar="اختار نوع التصميم، وحدد جامعتك وكليتك والليفل، وفردي ولا جروب" data-en="Pick the design type, your university, faculty and level, and one student or a group">اختار نوع التصميم، وحدد جامعتك وكليتك والليفل، وفردي ولا جروب</span></li>
         <li><b>2</b><span data-k="order.step2" data-ar="دوس «ابعت»، وواتساب يفتح والطلب مكتوب" data-en="Press “Send”: WhatsApp opens with the order written">دوس «ابعت»، وواتساب يفتح والطلب مكتوب</span></li>
@@ -1018,9 +1039,10 @@ html.vopen .rails,html.vopen .spot{display:none}
 <div id="section" hidden></div>
 </main>
 
+<div class="sep" aria-hidden="true"><i></i></div>
 <div class="talk" id="contact"><div class="wrap">
   <div class="reveal">
-    <h2 data-k="talk.title" data-ar="عندك تصميم محتاجه؟" data-en="Need something designed?">عندك تصميم محتاجه؟</h2><i class="hl" aria-hidden="true"></i>
+    <span class="eyebrow" aria-hidden="true">CONTACT</span><h2 data-k="talk.title" data-ar="عندك تصميم محتاجه؟" data-en="Need something designed?">عندك تصميم محتاجه؟</h2><i class="hl" aria-hidden="true"></i>
     <p data-k="talk.text" data-ar="كلمنا على أي واحد من دول، وهنرد عليك بسرعة." data-en="Message us on any of these and we will get back to you fast.">كلمنا على أي واحد من دول، وهنرد عليك بسرعة.</p>
   </div>
   <div class="ways reveal">
