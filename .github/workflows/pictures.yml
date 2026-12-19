@@ -1,0 +1,25 @@
+# The section pictures on the home page draw themselves again after an edit in the control panel
+# (a new order, a new design first in its section, a new picture, a new tile shape).
+name: section pictures
+on:
+  push:
+    branches: [main]
+    paths: ['content.js', 'img/work/**', '_tools/pictures.py', '_tools/site.js', '_tools/shared.js', '.github/workflows/pictures.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: section-pictures
+  cancel-in-progress: false
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install --quiet "pillow>=11.3"
+      - name: draw what changed and publish it
+        run: python _tools/save.py . --pictures --msg "تلقائي: صور الأقسام في الرئيسية اترسمت من جديد من أول تصميمات كل قسم"

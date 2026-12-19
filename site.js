@@ -35,6 +35,8 @@ for(const k in CATS) document.querySelectorAll(`#links a[href="#${k}"],.tile[hre
 // words the site says, changed from the control panel (content.js → TEXTS)
 const TX=typeof TEXTS!=="undefined"&&TEXTS?TEXTS:{};
 const PARTS={poster:["البوستر 80×200","Poster 80×200"],flyer:["الفلاير A4","A4 flyer"],brochure:["البروشور","Brochure"],cards:["الكروت","Cards"],photopoint:["الفوتو بوينت","Photo point"],stickers:["الستيكرات","Stickers"]};
+// a presentation whose pages and video are still being made (from a PowerPoint added in the panel) waits off the site
+for(let i=WORKS.length-1;i>=0;i--) if(WORKS[i]&&WORKS[i].wait) WORKS.splice(i,1);
 const IDS=Object.keys(CATS), worksOf=k=>WORKS.filter(w=>w.cat===k);
 
 /* ---------- helpers ---------- */

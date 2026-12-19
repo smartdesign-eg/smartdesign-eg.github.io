@@ -261,6 +261,11 @@ details.card[open]>summary::after{transform:rotate(-135deg)}
 .pvbody{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:14px;background:radial-gradient(60% 60% at 50% 0,#e6b95e12,#e6b95e00),#041214}
 .pvframe{flex:none;border:0;border-radius:22px;background:#061b1e;box-shadow:0 0 0 8px #0e2e34,0 0 0 9px #e6b95e44,0 40px 80px -30px #000;transform-origin:top center}
 .pvnote{padding:8px 14px;background:#0a2429;color:var(--mu);font-size:13px;text-align:center;border-top:1px solid #ffffff10}
+
+/* a presentation being made from a PowerPoint */
+.deckst{display:block;margin-top:4px;color:var(--g1);font-weight:600}
+.deckst.bad{color:#ff9b8f}
+.linkb{display:inline;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -682,6 +687,7 @@ const refsOf=w=>listOf(w).map(n=>ref(w,n));
 function url(path,folder){const u=uploads.get(path);return u?u.url:SITE+path+(folder!=null?ver(folder):"")}
 function rawUrl(path){return `https://raw.githubusercontent.com/${OWNER}/${REPO}/${head}/${path}`}
 function thumb(w){
+  if(w.wait) return "";
   const c=`img/work/${w.id}/cover.webp`;
   if(uploads.has(c)||files.has(c)) return url(c,w.id);
   if(w.video) return "";
@@ -758,42 +764,166 @@ async function catchUp(){
   head=r.object.sha; treeSha=c.tree.sha; files=now; sizes=new Map(t.tree.filter(x=>x.type==="blob").map(x=>[x.path,x.size||0]));
 }
 async function publish(){
-  if(!log.size) return;
+  if(!log.size&&!decks.size&&!deckDels.size) return;
   const parts=[...log.values()];
   try{
-    busy("بجهز التعديلات…");
-    await catchUp();
-    const stamp=new Date().toISOString();
-    if(dirty.floaters) await measureFloaters();
-    const contentChanged=!same(D,D0)||raw.has("content.js");
-    const text=contentChanged?(same(D,D0)?srcText:writeData(srcText,D,stamp)):null;
-    if(text) readData(text); // the new file has to read back cleanly before it goes anywhere
-    const htmlChanged=raw.has("index.html")||Object.keys(dirty).length||!same(H,H0)||!same(P,P0)||!same(META,META0);
-    const html=htmlChanged?applyHtml(htmlText):null;
-    if(html){for(const m of ["links","tiles","floaters"]) if(!html.includes("<!--sd:"+m+"-->")) throw new Error("index.html: «"+m+"» اتشال");
-      if(!/<\/html>\s*$/.test(html)||!html.includes('id="oform"')) throw new Error("index.html مش كامل")}
-    const entries=[]; let i=0; const total=uploads.size;
-    for(const [path,u] of uploads){
-      if(path==="content.js"||path==="index.html") continue;
-      busy(`برفع الملفات: ${++i} من ${total}…`);
-      const b=await gh(`${R}/git/blobs`,{method:"POST",body:{content:await base64(u.blob),encoding:"base64"}});
-      entries.push({path,mode:"100644",type:"blob",sha:b.sha});
+    let text=null;
+    for(let round=1;;round++){
+      try{text=await commitAll(parts);break}
+      catch(e){if((e.status===409||e.status===422)&&round<4){busy("الموقع اتحدّث من مكان تاني، بجمع التعديلات وبجرّب تاني…");await new Promise(r=>setTimeout(r,1500*round));continue}throw e}
     }
-    busy("بحفظ التعديلات…");
-    for(const [path,body] of [["content.js",text],["index.html",html]]){
-      if(body==null) continue;
-      const b=await gh(`${R}/git/blobs`,{method:"POST",body:{content:body,encoding:"utf-8"}});
-      entries.push({path,mode:"100644",type:"blob",sha:b.sha});
-    }
-    for(const p of dels) if(files.has(p)&&!uploads.has(p)) entries.push({path:p,mode:"100644",type:"blob",sha:null});
-    const tree=await gh(`${R}/git/trees`,{method:"POST",body:{base_tree:treeSha,tree:entries}});
-    const msg="لوحة التحكم: "+parts.slice(0,5).join("، ")+(parts.length>5?" و"+(parts.length-5)+" تعديلات تانية":"");
-    const commit=await gh(`${R}/git/commits`,{method:"POST",body:{message:msg,tree:tree.sha,parents:[head]}});
-    busy("بنشر…");
-    await gh(`${R}/git/refs/heads/${BRANCH}`,{method:"PATCH",body:{sha:commit.sha,force:false}});
+    if(decks.size||deckDels.size) await sendDecks();
     await load();
-    watch(text?stamp:null);
+    watch(text?STAMP:null);
   }catch(e){console.error(e);busy("");toast(e.status!=null||e.conflict?why(e):"معرفتش أنشر: "+e.message)}
+}
+let STAMP="";
+async function commitAll(parts){
+  if(!log.size) return null;
+  busy("بجهز التعديلات…");
+  await catchUp();
+  const stamp=STAMP=new Date().toISOString();
+  // a design that turns round the logo and got a new cover: the ring shows the new one
+  for(const id of D.LOOK.floaters||[]){const w=D.WORKS.find(x=>x.id===id);if(!w)continue;const f=coverOf(w).split("/")[2];if((D.VERSIONS[f]||0)!==(D0.VERSIONS[f]||0)||uploads.has(coverOf(w))){delete flDims[id];dirty.floaters=true}}
+  if(dirty.floaters) await measureFloaters();
+  const contentChanged=!same(D,D0)||raw.has("content.js");
+  const text=contentChanged?(same(D,D0)?srcText:writeData(srcText,D,stamp)):null;
+  if(text) readData(text); // the new file has to read back cleanly before it goes anywhere
+  const htmlChanged=raw.has("index.html")||Object.keys(dirty).length||!same(H,H0)||!same(P,P0)||!same(META,META0);
+  const html=htmlChanged?applyHtml(htmlText):null;
+  if(html){for(const m of ["links","tiles","floaters"]) if(!html.includes("<!--sd:"+m+"-->")) throw new Error("index.html: «"+m+"» اتشال");
+    if(!/<\/html>\s*$/.test(html)||!html.includes('id="oform"')) throw new Error("index.html مش كامل")}
+  const entries=[]; let i=0; const total=uploads.size;
+  for(const [path,u] of uploads){
+    if(path==="content.js"||path==="index.html") continue;
+    busy(`برفع الملفات: ${++i} من ${total}…`);
+    if(!u.sha) u.sha=(await gh(`${R}/git/blobs`,{method:"POST",body:{content:await base64(u.blob),encoding:"base64"}})).sha; // kept, so a second try does not upload it again
+    entries.push({path,mode:"100644",type:"blob",sha:u.sha});
+  }
+  busy("بحفظ التعديلات…");
+  for(const [path,body] of [["content.js",text],["index.html",html]]){
+    if(body==null) continue;
+    const b=await gh(`${R}/git/blobs`,{method:"POST",body:{content:body,encoding:"utf-8"}});
+    entries.push({path,mode:"100644",type:"blob",sha:b.sha});
+  }
+  for(const p of dels) if(files.has(p)&&!uploads.has(p)) entries.push({path:p,mode:"100644",type:"blob",sha:null});
+  const tree=await gh(`${R}/git/trees`,{method:"POST",body:{base_tree:treeSha,tree:entries}});
+  const msg="لوحة التحكم: "+parts.slice(0,5).join("، ")+(parts.length>5?" و"+(parts.length-5)+" تعديلات تانية":"");
+  const commit=await gh(`${R}/git/commits`,{method:"POST",body:{message:msg,tree:tree.sha,parents:[head]}});
+  busy("بنشر…");
+  await gh(`${R}/git/refs/heads/${BRANCH}`,{method:"PATCH",body:{sha:commit.sha,force:false}});
+  return text;
+}
+
+/* ---------- a PowerPoint: read in this browser, names hidden here before it leaves the device, then made into pages and a show video on GitHub ---------- */
+const decks=new Map();     // id → {blob, opts, name}: decks waiting to be sent
+const deckDels=new Set();  // ids whose waiting deck is called off
+const NSA="http://schemas.openxmlformats.org/drawingml/2006/main", NSP="http://schemas.openxmlformats.org/presentationml/2006/main", NSR="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+let zipLib=null;
+function jszip(){return zipLib||(zipLib=new Promise((ok,no)=>{if(window.JSZip)return ok(window.JSZip);const sc=document.createElement("script");sc.src="./jszip.min.js";sc.onload=()=>ok(window.JSZip);sc.onerror=()=>{zipLib=null;no(new Error("jszip"))};document.head.append(sc)}))}
+const NAME_STOP=/^(thank|thanks|introduction|conclusion|references?|contents?|agenda|overview|summary|objectives?|outline|questions?|team|group|members?|faculty|university|department|course|college|school|pharmacy|medicine|presentation|smart design|mechanism|definition|classification|side effects?|uses?|dose|dosage|indications?|structure|history)\b/i;
+function suggestNames(texts){
+  const names=new Map(), ids=new Set();
+  const add=(s0,w)=>{const s=String(s0).replace(/[\s\u200e\u200f]+/g," ").replace(/^[\s:：\-–—|•·.,،()]+|[\s:：\-–—|•·.,،()]+$/g,"").trim();
+    if(s.length<5||s.length>60||/\d|https?:|www\.|@/.test(s)) return;
+    const n=s.split(" ").length; if(n<2||n>6||NAME_STOP.test(s)) return;
+    names.set(s,Math.max(names.get(s)||0,w))};
+  const LBL=/^(?:student'?s?\s*names?|names?|prepared\s*by|presented\s*by|made\s*by|done\s*by|designed\s*by|submitted\s*by|supervised\s*by|supervisor|under\s*(?:the\s*)?supervision(?:\s*of)?|instructor|lecturer|اسم\s*الطالب[ةه]?|الاسم|إعداد|اعداد|تقديم|تحت\s*[إا]شراف|[إا]شراف|الطالب[ةه]?|المحاضر)\s*[:：\-–—]?\s*(.+)$/i;
+  const TTL=/(?:\b(?:dr|prof|eng)\.?\s+|(?:^|\s)د\s*[\/.]\s*|دكتور[ةه]?\s+|الدكتور[ةه]?\s+|أ\s*\.\s*د\s*[\/.]?\s*)([A-Za-z\u0600-\u06FF][A-Za-z\u0600-\u06FF.'’\- ]{2,50})/gi;
+  texts.forEach((ps,si)=>{
+    const edge=si===0||si>=texts.length-2;
+    ps.forEach((p,pi)=>{
+      for(const d of p.matchAll(/(?:^|\D)(2\d{8}|[23]\d{13})(?!\d)/g)) ids.add(d[1]);
+      const m=p.match(LBL); if(m) m[1].split(/\s*[,،&|]\s*|\s+and\s+/i).forEach(x=>add(x,3));
+      for(const t of p.matchAll(TTL)) add(t[1],3);
+      if(/^(?:prepared|presented|made|done|submitted|supervised)\s*by\s*[:：]?$|^(?:إعداد|اعداد|تقديم|تحت\s*[إا]شراف|اسم\s*الطالب[ةه]?)\s*[:：]?$/i.test(p)&&ps[pi+1]) add(ps[pi+1],3);
+      // the line next to an ID is a name ("Ahmed Ali" over "ID: 224102261")
+      const idNear=q=>q&&/(?:^|\D)(2\d{8}|[23]\d{13})(?!\d)/.test(q);
+      if(!/\d/.test(p)&&(idNear(ps[pi+1])||idNear(ps[pi-1]))) add(p,3);
+      if(edge&&(/^(?:[A-Za-z][A-Za-z'’\-]+\s+){1,4}[A-Za-z][A-Za-z'’\-]+$/.test(p)||/^[\u0600-\u06FF]+(?:\s+[\u0600-\u06FF]+){1,4}$/.test(p))) add(p,1);
+    });
+  });
+  return {names:[...names].sort((a,b)=>b[1]-a[1]).map(([s,w])=>({s,on:w>1})),ids:[...ids]};
+}
+async function readDeck(file){
+  const Z=await jszip(), zip=await Z.loadAsync(file), P=new DOMParser();
+  const doc=async p=>{const f=zip.file(p);if(!f)throw new Error("not pptx");return P.parseFromString(await f.async("string"),"application/xml")};
+  const pd=await doc("ppt/presentation.xml"), rd=await doc("ppt/_rels/presentation.xml.rels"), rid={};
+  for(const r of rd.getElementsByTagName("Relationship")) rid[r.getAttribute("Id")]=r.getAttribute("Target");
+  const order=[...pd.getElementsByTagNameNS(NSP,"sldId")].map(x=>{const t=rid[x.getAttributeNS(NSR,"id")]||"";return t.startsWith("/")?t.slice(1):"ppt/"+t.replace(/^\.\//,"")});
+  const texts=[];
+  for(const p of order){const d=await doc(p);texts.push([...d.getElementsByTagNameNS(NSA,"p")].map(q=>[...q.getElementsByTagNameNS(NSA,"t")].map(t=>t.textContent).join("").replace(/\s+/g," ").trim()).filter(Boolean))}
+  return Object.assign({zip,n:order.length,texts},suggestNames(texts));
+}
+// one paragraph: a name becomes Smart Design and an ID 12345678; each run keeps its own look (the same rule as the video tool)
+function swapNames(p,olds){
+  const ts=[...p.getElementsByTagNameNS(NSA,"t")], full=ts.map(t=>t.textContent).join("");
+  if(!full.trim()) return false;
+  const low=full.toLowerCase(), spans=[], free=(a,b)=>!spans.some(([s0,e])=>a<e&&b>s0);
+  for(const o of olds){const ol=o.toLowerCase();let k=0;while((k=low.indexOf(ol,k))>=0){if(free(k,k+o.length))spans.push([k,k+o.length,/\d{6,}/.test(o)?o.replace(/\d{6,}/g,"12345678"):"Smart Design"]);k+=o.length}}
+  for(const m of full.matchAll(/(^|\D)(2\d{8}|[23]\d{13})(?!\d)/g)){const k=m.index+m[1].length;if(free(k,k+m[2].length))spans.push([k,k+m[2].length,"12345678"])}
+  if(!spans.length) return false;
+  spans.sort((a,b)=>a[0]-b[0]); const merged=[];
+  for(const sp of spans){const l=merged[merged.length-1];if(l&&l[2]==="Smart Design"&&sp[2]==="Smart Design"&&!full.slice(l[1],sp[0]).replace(/[ -]/g,""))l[1]=sp[1];else merged.push(sp.slice())}
+  const pos=[];let c=0;for(const t of ts){pos.push([c,c+t.textContent.length]);c+=t.textContent.length}
+  const nt=ts.map(t=>t.textContent);
+  for(const [s0,e,neu] of merged.slice().reverse()){let first=true;pos.forEach(([a0,a1],i)=>{if(a1<=s0||a0>=e)return;const lo=Math.max(s0,a0)-a0,hi=Math.min(e,a1)-a0;nt[i]=nt[i].slice(0,lo)+(first?neu:"")+nt[i].slice(hi);first=false})}
+  ts.forEach((t,i)=>t.textContent=nt[i]);
+  const AR=/[\u0600-\u06FF]/;
+  if(AR.test(full)&&!AR.test(nt.join(""))){ // an Arabic name was right-aligned: Smart Design keeps the same right edge
+    let pPr=[...p.children].find(x=>x.localName==="pPr");
+    if(!pPr){pPr=p.ownerDocument.createElementNS(NSA,"a:pPr");p.insertBefore(pPr,p.firstChild)}
+    pPr.setAttribute("algn","r");pPr.removeAttribute("rtl");
+  }
+  return true;
+}
+async function cleanDeck(zip,names){
+  const olds=[...new Set(names.map(x=>String(x).replace(/\s+/g," ").trim()).filter(x=>x.length>=3))].sort((a,b)=>b.length-a.length);
+  const P=new DOMParser(), S=new XMLSerializer();
+  for(const path of Object.keys(zip.files)){
+    if(!/^ppt\/(slides|slideLayouts|slideMasters|notesSlides)\/[^/]+\.xml$/.test(path)) continue;
+    const x=await zip.file(path).async("string"), d=P.parseFromString(x,"application/xml");
+    if(d.getElementsByTagName("parsererror").length) continue;
+    let ch=false; for(const p of [...d.getElementsByTagNameNS(NSA,"p")]) if(swapNames(p,olds)) ch=true;
+    if(ch) zip.file(path,(x.match(/^<\?xml[^>]*\?>\s*/)||['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'])[0]+S.serializeToString(d));
+  }
+  for(const [path,re] of [["docProps/core.xml",/(<(dc:creator|cp:lastModifiedBy)>)[^<]*(<\/\2>)/g],["ppt/commentAuthors.xml",/( name=")[^"]*(")/g]]){
+    const f=zip.file(path); if(!f) continue;
+    const x=await f.async("string"); zip.file(path,x.replace(re,(m,a,b,c)=>c!==undefined?a+"Smart Design"+c:a+"Smart Design"+b));
+  }
+  return zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6},mimeType:"application/vnd.openxmlformats-officedocument.presentationml.presentation"});
+}
+// the deck goes to a side branch of its own (never to the published site); GitHub makes the pages and the video, then deletes it
+async function sendDecks(){
+  const r=await gh(`${R}/git/ref/heads/${BRANCH}`), c=await gh(`${R}/git/commits/${r.object.sha}`);
+  let k=0;
+  for(const [id,d] of decks){
+    busy(`ببعت البوربوينت (${++k} من ${decks.size})…`);
+    const b1=await gh(`${R}/git/blobs`,{method:"POST",body:{content:await base64(d.blob),encoding:"base64"}});
+    const b2=await gh(`${R}/git/blobs`,{method:"POST",body:{content:JSON.stringify(d.opts),encoding:"utf-8"}});
+    const tree=await gh(`${R}/git/trees`,{method:"POST",body:{base_tree:c.tree.sha,tree:[{path:`_decks/${id}.pptx`,mode:"100644",type:"blob",sha:b1.sha},{path:`_decks/${id}.json`,mode:"100644",type:"blob",sha:b2.sha}]}});
+    const cm=await gh(`${R}/git/commits`,{method:"POST",body:{message:"لوحة التحكم: بوربوينت يتعمل له صفحات وفيديو: "+d.name,tree:tree.sha,parents:[r.object.sha]}});
+    try{await gh(`${R}/git/refs`,{method:"POST",body:{ref:`refs/heads/deck/${id}`,sha:cm.sha}})}
+    catch(e){if(e.status!==422)throw e;await gh(`${R}/git/refs/heads/deck/${id}`,{method:"PATCH",body:{sha:cm.sha,force:true}})}
+  }
+  decks.clear();
+  for(const id of deckDels){try{await gh(`${R}/git/refs/heads/deck/${id}`,{method:"DELETE"})}catch(e){}}
+  deckDels.clear(); deckInfo.at=0;
+}
+// what GitHub is doing with each deck: the branches still waiting, and the last run of each
+const deckInfo={at:0,list:new Set(),runs:{}};
+async function deckStates(){
+  if(Date.now()-deckInfo.at<20000) return deckInfo;
+  deckInfo.at=Date.now();
+  try{const refs=await gh(`${R}/git/matching-refs/heads/deck/`);deckInfo.list=new Set(refs.map(x=>x.ref.slice("refs/heads/deck/".length)))}catch(e){deckInfo.list=new Set()}
+  for(const id of deckInfo.list){try{const l=await gh(`${R}/actions/runs?branch=${encodeURIComponent("deck/"+id)}&per_page=1`);const x=l.workflow_runs&&l.workflow_runs[0];deckInfo.runs[id]=x?{state:x.status==="completed"?(x.conclusion==="success"?"done":"failed"):"working",url:x.html_url,at:x.created_at}:{state:"queued"}}catch(e){deckInfo.runs[id]={state:"queued"}}}
+  return deckInfo;
+}
+// try again: the same deck, one more push on its branch
+async function pokeDeck(id){
+  const r=await gh(`${R}/git/ref/heads/deck/${id}`), c=await gh(`${R}/git/commits/${r.object.sha}`);
+  const cm=await gh(`${R}/git/commits`,{method:"POST",body:{message:"لوحة التحكم: جرّب تاني",tree:c.tree.sha,parents:[r.object.sha]}});
+  await gh(`${R}/git/refs/heads/deck/${id}`,{method:"PATCH",body:{sha:cm.sha,force:false}}); deckInfo.at=0;
 }
 /* ---------- the preview: the site as it will look, with the changes still waiting (new pictures come from this device) ---------- */
 let pvMode="phone";
@@ -1013,10 +1143,10 @@ function worksView(){
   const add=cat==="team"?h("button",{class:"add",type:"button",onclick:()=>openTeam(null)},icon("plus"),"ضيف باكدج تيم كامل")
     :h("button",{class:"add",type:"button",onclick:()=>openWork(null)},icon("plus"),"ضيف شغل جديد في "+s.ar);
   const list=h("ol",{class:"list"},mine.map((w,i)=>{
-    const n=w.video?"فيديو":count(listOf(w).length), extra=w.parts?" · "+Object.keys(w.parts).map(k=>PARTS[k]||k).join("، "):w.src?" · صوره مشتركة مع شغل تاني":"";
+    const n=w.video?"فيديو":w.wait?"لسه بيتعمل":count(listOf(w).length), extra=w.parts?" · "+Object.keys(w.parts).map(k=>PARTS[k]||k).join("، "):w.src?" · صوره مشتركة مع شغل تاني":"";
     const isNew=log.has("new:"+w.id), isEd=log.has("edit:"+w.id);
     return h("li",{class:"item"},imgEl(thumb(w)),
-      h("div",{},h("b",{dir:"auto"},w.ar||w.en||w.id,isNew?h("span",{class:"tag"},"جديد"):isEd?h("span",{class:"tag"},"اتعدّل"):null,w.feature?h("span",{class:"pill"},"كارت كبير"):null),h("small",{},(w.arNote?w.arNote+" · ":"")+n+extra)),
+      h("div",{},h("b",{dir:"auto"},w.ar||w.en||w.id,isNew?h("span",{class:"tag"},"جديد"):isEd?h("span",{class:"tag"},"اتعدّل"):null,w.feature?h("span",{class:"pill"},"كارت كبير"):null),h("small",{},(w.arNote?w.arNote+" · ":"")+n+extra),deckLine(w)),
       h("div",{class:"acts"},
         ib("up","لفوق",()=>moveWork(w,-1),{disabled:i===0}),
         ib("down","لتحت",()=>moveWork(w,1),{disabled:i===mine.length-1}),
@@ -1024,7 +1154,28 @@ function worksView(){
         ib("edit","تعديل",()=>w.parts?openTeam(w):openWork(w),{text:"تعديل"}),
         ib("del","شيل",()=>removeWork(w),{cls:"red"})));
   }));
+  if(!deckTimer&&(D.WORKS.some(w=>w.wait)||deckInfo.at===0)) watchDecks();
   return [h("h2",{},"الشغل"),h("p",{class:"lead"},"اختار القسم، وبعدها ضيف أو رتّب أو عدّل. الترتيب هنا هو ترتيب الظهور في الموقع."),chips,add,mine.length?list:h("p",{class:"empty"},"لسه مفيش شغل في القسم ده.")];
+}
+// a presentation made from a PowerPoint on GitHub: where it is
+function deckLine(w){
+  if(decks.has(w.id)) return h("small",{class:"deckst"},"البوربوينت هيتبعت لما تدوس «نشر»، وبعدها بيتعمل الفيديو لوحده.");
+  const on=deckInfo.list.has(w.id), r=deckInfo.runs[w.id];
+  if(!on&&!w.wait) return null;
+  if(!on) return h("small",{class:"deckst bad"},"البوربوينت موصلش. افتح «تعديل» وارفعه تاني.");
+  if(r&&r.state==="failed") return h("small",{class:"deckst bad"},"حصلت مشكلة وهو بيعمل الفيديو. ",h("button",{type:"button",class:"linkb",onclick:async()=>{try{busy("ببعته تاني…");await pokeDeck(w.id);toast("اتبعت تاني. استنى حوالي 10 دقايق.");render()}catch(x){toast(why(x))}finally{busy("")}}},"جرّب تاني"));
+  if(r&&r.state==="done") return h("small",{class:"deckst"},"خلص ✓ بيتحط على الموقع دلوقتي.");
+  return h("small",{class:"deckst"},"بيتعمل دلوقتي على GitHub: الصفحات والكارت وفيديو العرض (حوالي 10 دقايق).");
+}
+let deckTimer=0;
+function watchDecks(){
+  clearTimeout(deckTimer);
+  const waiting=D.WORKS.some(w=>w.wait)||deckInfo.list.size;
+  deckStates().then(()=>{if(tab==="works")render()}).catch(()=>{});
+  if(waiting) deckTimer=setTimeout(async()=>{
+    deckInfo.at=0;
+    try{const before=deckInfo.list.size;await deckStates();if(deckInfo.list.size<before||D.WORKS.some(w=>w.wait&&!deckInfo.list.has(w.id)&&!decks.has(w.id))){await catchUp()}}catch(e){}
+    if(tab==="works")render();watchDecks()},30000);
 }
 function moveWork(w,d){
   const same2=D.WORKS.filter(x=>x.cat===w.cat), i=same2.indexOf(w), j=d==="top"?0:i+d;
@@ -1038,6 +1189,8 @@ async function removeWork(w){
   const msg=`هتشيل «${w.ar||w.en}» من الموقع؟`+(others.length?` صوره هتفضل موجودة لأنها بتظهر كمان في: ${others.map(x=>x.ar).slice(0,6).join("، ")}.`:" صوره هتتمسح كمان.");
   if(!await ask(msg,"أيوه شيله","لأ")) return;
   D.WORKS.splice(D.WORKS.indexOf(w),1);
+  if(decks.has(w.id)) decks.delete(w.id);
+  if(w.wait||deckInfo.list.has(w.id)) deckDels.add(w.id);
   const own=usedBy(w.id,w);
   if(!own.length){
     for(const p of [...files.keys(),...uploads.keys()]) if(p.startsWith(`img/work/${w.id}/`)) drop(p);
@@ -1052,7 +1205,7 @@ async function removeWork(w){
 function openWork(w){
   const kind=!w?"plain":w.src?"shared":"plain";
   const e={w,kind,cat:w?w.cat:cat,ar:w?w.ar||"":"",en:w&&w.en!==w.ar?w.en||"":"",arNote:w?w.arNote||"":"",enNote:w?w.enNote||"":"",feature:!!(w&&w.feature),where:"first",
-    items:(!w||w.video?[]:refsOf(w)).map(it=>Object.assign(it,{rep:null})),isVideo:w?!!w.video:cat==="video",video:null,show:null,noShow:!!(w&&w.show===false)};
+    items:(!w||w.video||w.wait?[]:refsOf(w)).map(it=>Object.assign(it,{rep:null})),isVideo:w?!!w.video:cat==="video",video:null,show:null,noShow:!!(w&&w.show===false),deck:null};
   openDialog(w?"تعديل: "+(w.ar||w.en):"شغل جديد",()=>drawWork(e),()=>saveWork(e));
 }
 function drawWork(e){
@@ -1071,6 +1224,8 @@ function drawWork(e){
     parts.push(h("h3",{class:"part"},"الفيديو"),h("div",{class:"media"},icon("film"),h("p",{},e.video?"فيديو جديد: "+e.video.name+" ("+mb(e.video.size)+")":has?"الفيديو الحالي هيفضل زي ما هو.":"لسه مفيش فيديو."),
       h("button",{class:"ib gold",type:"button",onclick:async()=>{const [f]=await pickFiles("video/mp4,video/*",false);if(f&&okVideo(f)){e.video=f;redraw()}}},icon("swap"),has?"بدّل الفيديو":"اختار فيديو")),h("p",{class:"lead"},"MP4 من موبايلك أو الكمبيوتر. صورة الكارت بتتعمل لوحدها من الفيديو."));
   }else{
+    if(e.cat==="slides") parts.push(...deckPart(e));
+    if(e.deck||(e.w&&e.w.wait)){$("edb").replaceChildren(...parts);return}
     parts.push(h("h3",{class:"part"},"الصور"));
     if(e.kind!=="plain"){const from=[...new Set(e.items.map(i=>i.folder))].flatMap(f=>D.WORKS.filter(x=>x.id===f||x.src===f&&x.parts).map(x=>x.ar));
       parts.push(h("p",{class:"note"},"الصور دي متشاركة مع شغل تاني"+(from.length?" ("+[...new Set(from)].join("، ")+")":"")+". لو بدّلت صورة هنا هتتبدّل في كل مكان بتظهر فيه."))}
@@ -1095,6 +1250,29 @@ function drawWork(e){
   }
   $("edb").replaceChildren(...parts);
 }
+function deckPart(e){
+  const d=e.deck, out=[h("h3",{class:"part"},"البوربوينت (الأسهل)")];
+  const pick=async()=>{const [f]=await pickFiles(".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation",false);if(!f)return;
+    if(!/\.pptx$/i.test(f.name)) return toast("اختار ملف PowerPoint بامتداد pptx. لو الملف ppt قديم، احفظه pptx من PowerPoint الأول.");
+    if(f.size>90*1048576) return toast("الملف أكبر من 90 ميجا، وGitHub مش هيقبله. صغّر الصور اللي فيه وجرّب تاني.");
+    try{busy("بقرا البوربوينت…");const r=await readDeck(f);e.deck={file:f,zip:r.zip,n:r.n,names:r.names,ids:r.ids,extra:"",skip:""};if(!e.ar.trim()&&!e.en.trim()){const nw=new Set(r.names.filter(x=>x.on).flatMap(x=>x.s.toLowerCase().split(/\s+/)));e.en=f.name.replace(/\.pptx$/i,"").split(/[\s_\-]+/).filter(x=>x&&!nw.has(x.toLowerCase())&&!/^\d+$/.test(x)).join(" ").trim()}redraw()}
+    catch(x){console.error(x);toast("معرفتش أفتح الملف ده كـ PowerPoint. افتحه في PowerPoint واحفظه pptx من تاني.")}finally{busy("")}};
+  if(!d){
+    const waiting=e.w&&(e.w.wait||deckInfo.list.has(e.w.id));
+    out.push(h("div",{class:"media"},icon("film"),h("p",{},waiting?"البوربوينت بيتعمل دلوقتي على GitHub: الصفحات والكارت وفيديو العرض. بياخد حوالي 10 دقايق.":"ارفع ملف البوربوينت (.pptx)، والصفحات والكارت وفيديو العرض بالحركة والانتقالات (تحويل) بيتعملوا لوحدهم."),
+      h("button",{class:"ib gold",type:"button",onclick:pick},icon("plus"),waiting?"ارفعه تاني":e.w?"بدّله ببوربوينت":"اختار البوربوينت")));
+    if(!e.w||!waiting) out.push(h("p",{class:"lead"},"أو ضيف الشرايح كصور أو PDF تحت."));
+    return out;
+  }
+  out.push(h("div",{class:"media"},icon("film"),h("p",{},d.file.name+" · "+d.n+" شريحة · "+mb(d.file.size)),h("button",{class:"ib red",type:"button",onclick:()=>{e.deck=null;redraw()}},icon("x"),"شيله")));
+  out.push(h("p",{class:"note"},"الأسامي دي هتتكتب Smart Design في الشرايح والفيديو، وأي رقم ID هيتكتب 12345678. ده بيتعمل هنا على جهازك قبل ما الملف يتبعت."));
+  if(d.names.length) out.push(h("div",{class:"chips"},d.names.map(x=>h("button",{type:"button",class:x.on?"on":"",onclick:()=>{x.on=!x.on;redraw()}},h("bdi",{},x.s)))),h("small",{class:"muted"},"دوس على الاسم عشان تختاره أو تشيله. المختار بس هو اللي هيتشال."));
+  else out.push(h("p",{class:"muted"},"ملقتش أسامي واضحة في الشرايح. لو فيه، اكتبها تحت."));
+  out.push(field("أسامي تانية تتشال (كل اسم في سطر)",h("textarea",{rows:"3",dir:"auto",placeholder:"مثال: Ahmed Mohamed Ali",oninput:x=>d.extra=x.target.value},d.extra)));
+  if(d.ids.length) out.push(h("p",{class:"muted",dir:"auto"},"أرقام ID اتلقت وهتتكتب 12345678: "+d.ids.join("، ")));
+  out.push(field("شرايح متتعرضش (اختياري)",inputT(d.skip,v=>d.skip=v,"مثال: 2، 17","ltr"),"اكتب أرقام الشرايح اللي مش عايزها تظهر، زي شريحة فيها صور ناس حقيقيين."));
+  return out;
+}
 function okVideo(f){
   if(f.size>95*1048576){toast("الفيديو أكبر من 95 ميجا، وGitHub مش هيقبله. صغّره وجرّب تاني.");return false}
   if(f.size>30*1048576) toast("الفيديو كبير ("+mb(f.size)+")، فهيتقل على الموقع. لو تقدر صغّره.");
@@ -1103,7 +1281,7 @@ function okVideo(f){
 async function saveWork(e){
   if(!e.ar.trim()&&!e.en.trim()) return toast("اكتب اسم للشغل.");
   if(e.isVideo&&!e.w&&!e.video) return toast("اختار الفيديو.");
-  if(!e.isVideo&&e.kind==="plain"&&!e.items.length) return toast("ضيف صورة واحدة على الأقل.");
+  if(!e.isVideo&&!e.deck&&!(e.w&&e.w.wait)&&e.kind==="plain"&&!e.items.length) return toast("ضيف صورة واحدة على الأقل، أو بوربوينت.");
   busy("بحفظ…");
   try{
     const isNew=!e.w, w=e.w||{id:newId(e.en||e.ar),cat:e.cat};
@@ -1112,7 +1290,16 @@ async function saveWork(e){
     for(const k of ["arNote","enNote"]){if(e[k].trim())w[k]=e[k].trim();else delete w[k]}
     if(e.feature)w.feature=true;else delete w.feature;
     const touched=new Set(); let ownFirst=false;
-    if(e.isVideo){
+    if(e.deck){
+      const d=e.deck, names=[...d.names.filter(x=>x.on).map(x=>x.s),...d.extra.split("\n").map(x=>x.trim()).filter(Boolean)];
+      const skip=[...new Set((d.skip.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=d.n))];
+      if(skip.length>=d.n) throw new Error("كده كل الشرايح متشالة");
+      busy("بشيل الأسامي من البوربوينت…");
+      const blob=await cleanDeck(d.zip,names);
+      decks.set(w.id,{blob,name:w.ar,opts:{names,skip,file:d.file.name}}); deckDels.delete(w.id);
+      if(isNew){w.wait=true;delete w.pages;delete w.use}
+      delete w.show;
+    }else if(e.isVideo){
       w.video=true; if(!w.pages&&!w.use) w.pages=1;
       if(e.video){put(`video/${w.id}.mp4`,e.video);D.VERSIONS[w.id]=Date.now();
         try{await makeCover(w,await videoFrame(e.video))}catch(x){toast("الفيديو اترفع، بس معرفتش أعمل منه صورة للكارت.")}}
@@ -1130,7 +1317,8 @@ async function saveWork(e){
     }else{
       for(const it of e.items) if(it.rep){put(it.path,it.rep.blob);D.VERSIONS[it.folder]=Date.now();touched.add(it.path)}
     }
-    if(e.cat==="slides"){
+    if(e.deck){}
+    else if(e.cat==="slides"){
       if(e.show){put(`video/${w.id}.mp4`,e.show);delete w.show;D.VERSIONS[w.id]=Date.now()}
       else if(e.noShow||isNew&&!e.show){w.show=false;if(!isNew&&(files.has(`video/${w.id}.mp4`)||uploads.has(`video/${w.id}.mp4`))&&!usedBy(w.id,w).length)drop(`video/${w.id}.mp4`)}
     }else delete w.show;
@@ -1141,9 +1329,9 @@ async function saveWork(e){
       else D.WORKS.splice(D.WORKS.indexOf(l[0]),0,w);
     }
     const needs=x=>x.parts?Object.values(x.parts).map(l=>ref(x,l[0]).path).some(p=>touched.has(p)):!!(refsOf(x)[0]&&touched.has(refsOf(x)[0].path));
-    if(!e.isVideo&&ownFirst) await makeCover(w);
+    if(!e.isVideo&&!e.deck&&!w.wait&&ownFirst) await makeCover(w);
     for(const x of D.WORKS){ if(x.video||(x===w&&ownFirst)) continue; if(needs(x)) await makeCover(x) }
-    change((isNew?"new:":"edit:")+w.id,(isNew?"اتضاف: ":"اتعدّل: ")+w.ar);
+    change((isNew?"new:":"edit:")+w.id,(isNew?"اتضاف: ":"اتعدّل: ")+w.ar+(e.deck?" (بوربوينت، الفيديو بيتعمل بعد النشر)":""));
     cat=w.cat; $("ed").close(); render(); toast("اتحفظ. دوس «نشر» تحت عشان يظهر للناس.");
   }catch(x){console.error(x);toast(x.status!=null?why(x):"معرفتش أحفظ: "+x.message)}
   finally{busy("")}
@@ -1248,8 +1436,10 @@ function drawSec(e,x){
     h("div",{class:"two"},field("اسمه في فورم الطلب",t("chipAr","مثال: تيشيرت")),field("Name in the order form",t("chipEn","Example: T-shirt","ltr"))),
     h("div",{class:"two"},field("سطر تحت اسمه في الرئيسية (اختياري)",t("descAr","")),field("Line under it (optional)",t("descEn","","ltr"))),
     h("h3",{class:"part"},"صورة القسم في الصفحة الرئيسية"),
+    h("p",{class:"note"},(e.pic==="own"&&!e._auto)||e._img?"الصورة دي اخترتها بنفسك، وهتفضل زي ما هي.":"الصورة بتترسم لوحدها من أول تصميمات في القسم، وبتترسم تاني لوحدها لما تغيّر الترتيب أو الصور (بعد النشر بدقيقة أو اتنين)."),
     h("div",{class:"tileprev"},prev?imgEl(prev):h("span",{class:"muted"},"لسه مفيش صورة"),
       h("button",{class:"ib gold",type:"button",onclick:async()=>{const [f]=await pickFiles("image/*",false);if(!f)return;try{e._img=await decode(f);const c=fill(e._img,600,420);if(e._url)URL.revokeObjectURL(e._url);e._url=URL.createObjectURL(await enc(c,.85));redraw()}catch(er){toast("الملف ده مش صورة ينفع تتفتح.")}}},icon("img"),prev?"بدّل الصورة":"اختار صورة"),
+      (e.pic==="own"&&!e._auto)||e._img?h("button",{class:"ib",type:"button",onclick:()=>{e._auto=true;if(e._url)URL.revokeObjectURL(e._url);e._img=null;e._url=null;redraw()}},icon("undo"),"خليها تترسم لوحدها"):null,
       h("small",{class:"muted"},"الصورة بتتقص لوحدها على مقاس الكارت.")),
     field("شكل الكارت في الرئيسية",sel("tile",TILES),"لو غيّرت الشكل، اختار صورة جديدة عشان تتقص على المقاس الجديد."),
     h("h3",{class:"part"},"الأيقونة"),icons,
@@ -1270,6 +1460,8 @@ async function saveSec(e,x){
     s.en=s.en||s.ar; s.orderAr=s.orderAr||"اطلب "+(s.chipAr||s.ar); s.orderEn=s.orderEn||"Order: "+s.en; s.chipAr=s.chipAr||s.ar; s.chipEn=s.chipEn||s.en;
     s.tile=e.tile||"normal"; s.icon=e.icon||"star"; s.unit=e.unit||"designs"; s.cols=[+e.cols[0]||4,+e.cols[1]||2];
     if(e.hidden)s.hidden=true;else delete s.hidden;
+    if(e._auto&&!e._img) delete s.pic;
+    if(e._img&&x) s.pic="own"; // a new section's first picture stays only until it has designs to draw from
     if(e._img){
       const big=s.tile==="big", plan=[[id,big?960:600,big?840:420]];
       if(big) plan.push([id+"-wide",760,440]); else if(s.tile==="tall") plan.push([id+"-tall",600,1020]); else if(s.tile==="long") plan.push([id+"-long",1240,420]);

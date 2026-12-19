@@ -1,0 +1,4 @@
+Free fonts used by the automatic builder when a PowerPoint asks for them (all from Google Fonts):
+Poppins, Lora, Montserrat, Open Sans, DM Sans: SIL Open Font License 1.1 (see the OFL files)
+Roboto: SIL Open Font License 1.1
+Office fonts are replaced by their metric twins installed on the builder: Calibri → Carlito, Cambria → Caladea, Arial and Times → Liberation.

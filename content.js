@@ -33,11 +33,11 @@ const ORDER = {
 
 // بتتغير لوحدها لما صورة تتبدل من لوحة التحكم، عشان المتصفح يجيب الصورة الجديدة
 const VERSIONS = {
-  "home/research": 1797690000000,
-  "home/posters": 1797690000000,
-  "home/flyers": 1797690000000,
-  "home/brochures": 1797690000000,
-  "home/cards": 1797690000000,
+  "home/research": 1797691012619,
+  "home/posters": 1797691012619,
+  "home/flyers": 1797691012619,
+  "home/brochures": 1797691012619,
+  "home/cards": 1797691012619,
   "fashion": 1797684822552,
   "ion-chromatography": 1797684822552,
   "khodralab": 1797684822552,
@@ -67,7 +67,13 @@ const VERSIONS = {
   "vaccines": 1797684822552,
   "zerbaxa": 1797684822552,
   "dental": 1797684822552,
-  "organic-farming": 1797684822552
+  "organic-farming": 1797684822552,
+  "home/team": 1797691012619,
+  "home/slides": 1797691012619,
+  "home/labels": 1797691012619,
+  "home/boxes": 1797691012619,
+  "home/video": 1797691012619,
+  "home/logos": 1797691012619
 };
 
 // 4) الأعمال — الترتيب هنا هو ترتيب الظهور في الموقع

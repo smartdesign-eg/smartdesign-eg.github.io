@@ -1,0 +1,46 @@
+# A PowerPoint sent from the control panel (on a branch deck/<id>, never on the published site) becomes a presentation:
+# its pages, a cover and the show video (the slides' own animations, Morph between slides, a living background),
+# then it is put on the site with the section pictures, and the branch with the PowerPoint is deleted.
+name: new presentation
+on:
+  push:
+    branches: ['deck/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: site, fetch-depth: 2 }
+      - name: the PowerPoint
+        run: |
+          id="${GITHUB_REF_NAME#deck/}"
+          echo "DECK_ID=$id" >> "$GITHUB_ENV"
+          echo "SHOW_WORK=$RUNNER_TEMP/show" >> "$GITHUB_ENV"
+          git -C site fetch -q --depth=1 origin "$GITHUB_REF_NAME"
+          mkdir -p in && git -C site show "FETCH_HEAD:_decks/$id.pptx" > in/deck.pptx
+          git -C site show "FETCH_HEAD:_decks/$id.json" > in/opts.json || echo '{}' > in/opts.json
+          ls -la in
+      - name: tools (LibreOffice, fonts, ffmpeg)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-impress poppler-utils ffmpeg fontconfig \
+            fonts-liberation fonts-liberation2 fonts-crosextra-carlito fonts-crosextra-caladea fonts-dejavu-core fonts-dejavu-extra fonts-freefont-ttf > /dev/null
+          mkdir -p ~/.local/share/fonts && cp -r site/_tools/fonts/. ~/.local/share/fonts/ && fc-cache -f > /dev/null
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy opencv-python-headless "pillow>=11.3" lxml scipy
+      - name: pages, cover and the show video
+        run: |
+          mkdir -p "$SHOW_WORK" out
+          python site/_tools/deck.py "$DECK_ID" in/deck.pptx in/opts.json out patch.json
+      - name: put it on the site
+        run: python site/_tools/save.py site --overlay out --patch patch.json --pictures --need-work "$DECK_ID" --msg "تلقائي: البريزنتيشن «$DECK_ID» اتعمل له الصفحات والكارت وفيديو العرض"
+      - name: delete the PowerPoint from GitHub
+        run: git -C site push -q origin --delete "$GITHUB_REF_NAME"
