@@ -622,29 +622,40 @@ if(farSeen) all(".tile").forEach(t=>farSeen.observe(t));
 // every part with loops (the header, the moving strip, the order box, the contact band) rests while it is off screen
 if("IntersectionObserver" in window){const rest=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("off",!e.isIntersecting)),{rootMargin:"80px 0px"});document.querySelectorAll(".hero,.work,.stats,.reel,.how,.talk,.foot").forEach(x=>rest.observe(x))}
 
-/* ---------- what people say: one chat after another, by itself, until someone touches it ---------- */
+/* ---------- what people say: a strip of chats that flows by itself like «من شغلنا», the one passing the middle lit up ---------- */
 {
   const list=typeof REVIEWS!=="undefined"?REVIEWS:[], box=document.querySelector(".says"), tr=$("says"), dots=$("says-dots");
   if(!list.length) box.hidden=true;
   else{
-    tr.replaceChildren(...list.map((n,i)=>{const f=el("figure","say"),m=new Image();m.src=`img/reviews/${n}.webp`;m.alt=t("رأي من محادثة واتساب","A review from a WhatsApp chat");m.loading="lazy";m.decoding="async";f.append(el("span","halo"),el("i","","“"),m);return f}));
+    const mk=(n,i)=>{const f=el("figure","say"),m=new Image();m.src=`img/reviews/${n}.webp`;m.alt=t("رأي من محادثة واتساب","A review from a WhatsApp chat");m.decoding="async";f.dataset.i=i;f.append(el("span","halo"),el("i","","“"),m);return f};
+    const cards=list.map(mk), run=el("div","says-run");
+    run.append(...cards); tr.replaceChildren(run);
     dots.replaceChildren(...list.map(()=>el("b")));
     box.classList.toggle("one",list.length<2);
-    const cards=[...tr.children]; let at=0, held=false, idle;
-    const mark=()=>{const r=tr.getBoundingClientRect(),c=r.left+r.width/2;let best=0,d=1e9;cards.forEach((x,i)=>{const b=x.getBoundingClientRect(),e=Math.abs(b.left+b.width/2-c);if(e<d){d=e;best=i}});at=best;
-      cards.forEach((x,i)=>x.classList.toggle("on",i===at));[...dots.children].forEach((x,i)=>x.classList.toggle("on",i===at))};
-    const goTo=i=>{at=(i+cards.length)%cards.length;const x=cards[at];tr.scrollTo({left:x.offsetLeft-(tr.clientWidth-x.clientWidth)/2,behavior:"smooth"})};
-    const fit=()=>{tr.classList.toggle("fit",tr.scrollWidth<=tr.clientWidth+4);mark()};
-    // the chat in the middle is found by the browser itself (a thin strip down the middle of the row), not by measuring every chat on each frame of the scroll
-    const paint=i=>{if(i<0||i===at&&cards[i].classList.contains("on"))return;at=i;cards.forEach((x,j)=>x.classList.toggle("on",j===at));[...dots.children].forEach((x,j)=>x.classList.toggle("on",j===at))};
-    if("IntersectionObserver" in window){const mid=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)paint(cards.indexOf(e.target))}),{root:tr,rootMargin:"0px -48% 0px -48%"});cards.forEach(x=>mid.observe(x))}
-    else{let sf=0; tr.addEventListener("scroll",()=>{if(!sf)sf=requestAnimationFrame(()=>{sf=0;mark()})},{passive:true})}
-    const hold=()=>{held=true;clearTimeout(idle);idle=setTimeout(()=>held=false,7000)};
-    tr.addEventListener("pointerdown",hold,{passive:true}); tr.addEventListener("wheel",hold,{passive:true});
-    $("says-prev").onclick=()=>{hold();goTo(at+(lang==="ar"?-1:1))}; $("says-next").onclick=()=>{hold();goTo(at+(lang==="ar"?1:-1))};
-    let seen=false; if("IntersectionObserver" in window) new IntersectionObserver(([e])=>{seen=e.isIntersecting;box.classList.toggle("off",!seen)}).observe(box); else seen=true;
-    setInterval(()=>{if(seen&&!held&&!document.hidden&&cards.length>1&&!tr.classList.contains("fit"))goTo(at+1)},4500);
-    addEventListener("resize",fit); tr.querySelectorAll("img").forEach(m=>m.addEventListener("load",fit,{once:true})); fit();
+    let at=-1;
+    const paint=i=>{if(i===at)return;at=i;[...dots.children].forEach((x,j)=>x.classList.toggle("on",j===at))};
+    if(list.length<3){tr.classList.add("fit");cards.forEach((x,i)=>x.classList.toggle("on",i===0));paint(0)}
+    else{
+      // every chat is fetched and decoded first; then the run is doubled (so the loop has no seam) and starts to flow, sliding only on the graphics side
+      const ready=cards.map(f=>{const m=f.querySelector("img");return (m.decode?m.decode():Promise.reject()).catch(()=>new Promise(r=>{if(m.complete)r();else{m.addEventListener("load",r,{once:true});m.addEventListener("error",r,{once:true})}})).then(()=>{if(m.naturalWidth){m.width=m.naturalWidth;m.height=m.naturalHeight}})});
+      let started=false;
+      const start=()=>{if(started)return;started=true;
+        const clones=cards.map(c=>{const x=c.cloneNode(true);x.setAttribute("aria-hidden","true");return x});
+        run.append(...clones);
+        requestAnimationFrame(()=>{const half=run.scrollWidth/2;run.style.setProperty("--dur",Math.max(40,half/38).toFixed(1)+"s");tr.classList.add("flow")});
+        // the chat crossing the middle of the screen is found by the browser itself (a thin strip), never measured on each frame
+        if("IntersectionObserver" in window){let lit=null;const mid=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;if(lit)lit.classList.remove("on");lit=e.target;lit.classList.add("on");paint(+lit.dataset.i)}),{rootMargin:"0px -49% 0px -49%"});[...run.children].forEach(x=>mid.observe(x))}
+      };
+      Promise.all(ready).then(start); setTimeout(start,6000);
+      // a finger on the strip holds it still; it flows on a moment after the finger lifts (on a computer it holds while the pointer is over it)
+      let rest=0; const hold=()=>{clearTimeout(rest);tr.classList.add("hold")}, go=()=>{clearTimeout(rest);rest=setTimeout(()=>tr.classList.remove("hold"),1800)};
+      tr.addEventListener("pointerdown",hold,{passive:true}); ["pointerup","pointercancel"].forEach(k=>tr.addEventListener(k,go,{passive:true}));
+      // the arrows glide the strip one chat on or back, then it flows as before
+      const glide=dir=>{const an=run.getAnimations&&run.getAnimations()[0];if(!an)return;const w=(cards[0].offsetWidth+18)/(run.scrollWidth/2),dur=parseFloat(run.style.getPropertyValue("--dur"))*1000,rate=6*dir;
+        tr.classList.remove("hold");if(rate<0&&an.currentTime<w*dur+50)an.currentTime+=dur;an.play();an.updatePlaybackRate?an.updatePlaybackRate(rate):an.playbackRate=rate;clearTimeout(glide.t);glide.t=setTimeout(()=>{an.updatePlaybackRate?an.updatePlaybackRate(1):an.playbackRate=1;an.play()},w*dur/6)};
+      $("says-prev").onclick=()=>glide(lang==="ar"?1:-1); $("says-next").onclick=()=>glide(lang==="ar"?-1:1);
+    }
+    if("IntersectionObserver" in window) new IntersectionObserver(([e])=>box.classList.toggle("off",!e.isIntersecting)).observe(box);
   }
 }
 

@@ -27,8 +27,8 @@
 <link rel="apple-touch-icon" href="img/icon.png?v=1797699591612">
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
-<script src="content.js?v=1219177002" defer></script>
-<script src="site.js?v=1219180000" defer></script>
+<script src="content.js?v=1219177003" defer></script>
+<script src="site.js?v=1219181000" defer></script>
 <script>if(/[?&]perf/.test(location.search)){var p=document.createElement("script");p.src="perf.js?v=3";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
@@ -906,6 +906,20 @@ html.vopen .rails,html.vopen .spot{display:none}
 .off .lsweep::before,.off .twk b,.says.off .lsweep::before,.says.off .twk b,html.vopen .lsweep::before,html.vopen .twk b{animation-play-state:paused}
 [data-motion=soft] .rails,[data-motion=none] .rails,[data-motion=soft] .lsweep,[data-motion=none] .lsweep,[data-motion=soft] .twk,[data-motion=none] .twk,[data-motion=none] .spot{display:none}
 [data-motion=none] .tile::after,[data-motion=none] .card::after,[data-motion=none] .say i::after{animation:none!important}
+/* what people say flows like the strip above it: the run slides on the graphics side and rests while off screen, under a finger, or with a design open */
+.says-track.flow{display:block;overflow:hidden;scroll-snap-type:none;padding-inline:0;direction:ltr}
+.says-run{display:flex;align-items:center;gap:18px}
+.says-track.flow .says-run{width:max-content;animation:sflow var(--dur,90s) linear infinite;will-change:transform;backface-visibility:hidden}
+.says-track.flow .say{flex:0 0 min(340px,74vw);scroll-snap-align:none}
+@keyframes sflow{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
+.says-track.hold .says-run,.says.off .says-run,html.vopen .says-run{animation-play-state:paused}
+@media(hover:hover){.says-track.flow:hover .says-run{animation-play-state:paused}}
+[data-motion=none] .says-track.flow .says-run{animation:none}
+/* the contact cards: a light crosses them one after another now and then */
+.way::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:34%;pointer-events:none;background:linear-gradient(100deg,#fff0,#ffffff1f 50%,#fff0);transform:translateX(-160%) skewX(-16deg);animation:waysw 7s cubic-bezier(.45,0,.25,1) infinite}
+.way:nth-child(2)::after{animation-delay:.35s}.way:nth-child(3)::after{animation-delay:.7s}
+@keyframes waysw{0%,55%{transform:translateX(-160%) skewX(-16deg)}85%,100%{transform:translateX(380%) skewX(-16deg)}}
+.off .way::after,[data-motion=soft] .way::after{animation-play-state:paused}[data-motion=none] .way::after{display:none}
 </style>
 </head>
 <body>
