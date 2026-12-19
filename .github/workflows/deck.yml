@@ -41,6 +41,7 @@ jobs:
           mkdir -p "$SHOW_WORK" out
           python site/_tools/deck.py "$DECK_ID" in/deck.pptx in/opts.json out patch.json
       - name: put it on the site
-        run: python site/_tools/save.py site --overlay out --patch patch.json --pictures --need-work "$DECK_ID" --msg "تلقائي: البريزنتيشن «$DECK_ID» اتعمل له الصفحات والكارت وفيديو العرض"
+        run: |
+          python site/_tools/save.py site --overlay out --patch patch.json --pictures --need-work "$DECK_ID" --msg "تلقائي: البريزنتيشن «$DECK_ID» اتعمل له الصفحات والكارت وفيديو العرض"
       - name: delete the PowerPoint from GitHub
         run: git -C site push -q origin --delete "$GITHUB_REF_NAME"

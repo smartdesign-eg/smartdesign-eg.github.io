@@ -22,4 +22,5 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install --quiet "pillow>=11.3"
       - name: draw what changed and publish it
-        run: python _tools/save.py . --pictures --msg "تلقائي: صور الأقسام في الرئيسية اترسمت من جديد من أول تصميمات كل قسم"
+        run: |
+          python _tools/save.py . --pictures --msg "تلقائي: صور الأقسام في الرئيسية اترسمت من جديد من أول تصميمات كل قسم"
