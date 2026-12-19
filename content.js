@@ -1,4 +1,4 @@
-// آخر نشر من لوحة التحكم: 2026-12-19T13:03:36.663Z
+// آخر نشر من لوحة التحكم: 2026-12-19T18:40:12.416Z
 /* ============================================================
    ده الملف الوحيد اللي بتعدل فيه
    ============================================================ */
@@ -149,9 +149,9 @@ const WORKS = [
 
   // ── بريزنتيشن ──
   { id: "fashion", cat: "slides", pages: 5, ar: "Fashion & Style", en: "Fashion & Style" },
-  { id: "dental", cat: "slides", pages: 9, ar: "Mummifying and Bleaching Agents", en: "Mummifying and Bleaching Agents" },
   { id: "silent-witness", cat: "slides", pages: 9, ar: "Silent Witness", en: "Silent Witness" },
   { id: "ion-chromatography", cat: "slides", pages: 18, ar: "Ion Chromatography", en: "Ion Chromatography" },
+  { id: "dental", cat: "slides", pages: 9, ar: "Mummifying and Bleaching Agents", en: "Mummifying and Bleaching Agents" },
   { id: "khodralab", cat: "slides", pages: 12, ar: "KhodraLab", en: "KhodraLab", arNote: "عرض مشروع، 12 شريحة", enNote: "Investor pitch, 12 slides" },
   { id: "ammonium", cat: "slides", pages: 15, ar: "Ammonium Chloride", en: "Ammonium Chloride" },
   { id: "buscopan", cat: "slides", pages: 13, ar: "Buscopan", en: "Buscopan" },
