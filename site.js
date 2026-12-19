@@ -568,6 +568,8 @@ if(matchMedia("(hover:hover) and (pointer:fine)").matches){
   const lays=[...document.querySelectorAll(".hero .lay")], heroEl=document.querySelector(".hero"); let hh=0, px=0, py=0;
   const depth=()=>{if(!hh)hh=heroEl.offsetHeight;const s=scrollY;if(s>hh+40||$("home").hidden)return;
     lays.forEach((l,i)=>{const k=[.34,.22,.12][i],m=[8,16,28][i];l.style.transform=`translate3d(${(px*m).toFixed(1)}px,${(s*k+py*m).toFixed(1)}px,0)`})};
+  if(!matchMedia("(hover:hover) and (pointer:fine)").matches&&"DeviceOrientationEvent" in window&&typeof DeviceOrientationEvent.requestPermission!=="function"){let pf=0,b0=null;
+    addEventListener("deviceorientation",e=>{if(e.gamma==null||scrollY>hh+40)return;if(b0===null)b0=e.beta;px=Math.max(-.5,Math.min(.5,e.gamma/50));py=Math.max(-.5,Math.min(.5,(e.beta-b0)/50));if(!pf)pf=requestAnimationFrame(()=>{pf=0;depth()})},{passive:true})}
   if(matchMedia("(hover:hover) and (pointer:fine)").matches){let pf=0;heroEl.addEventListener("pointermove",e=>{px=e.clientX/innerWidth-.5;py=e.clientY/innerHeight-.5;if(!pf)pf=requestAnimationFrame(()=>{pf=0;depth()})},{passive:true})}
   const tick=()=>{f=0;if(!H)size();depth();const p=H>0?Math.min(1,scrollY/H):0;bar.style.transform="scaleX("+p.toFixed(4)+")";
     const n=scrollY>8,u=scrollY>innerHeight*.8; if(n!==navOn){navOn=n;nav.classList.toggle("up",n)} if(u!==upOn){upOn=u;up.classList.toggle("show",u)}
@@ -660,4 +662,30 @@ addEventListener("load",()=>{
   const next=()=>{const s=list.shift();if(!s)return;const m=new Image();m.fetchPriority="low";m.onload=m.onerror=()=>idle(next);m.src=s};
   setTimeout(()=>idle(()=>{next();next()}),2500);
 });
+
+/* ---------- v6: more light and more play (all of it moves only position and fade, so the phone's graphics side does the work) ---------- */
+{
+  const motion=document.documentElement.dataset.motion;
+  // a rail of light down each side of the screen
+  const rails=el("div","rails"); rails.setAttribute("aria-hidden","true"); rails.append(el("i"),el("i")); document.body.append(rails);
+  // each home part: a band of light that crosses it now and then, and a few twinkling stars behind its content
+  document.querySelectorAll(".reel,.says,.how,.talk").forEach((sec,k)=>{
+    const sw=el("i","lsweep"); sw.setAttribute("aria-hidden","true"); sw.style.setProperty("--k",k);
+    const tw=el("i","twk"); tw.setAttribute("aria-hidden","true");
+    for(let i=0;i<(phone.matches?6:9);i++){const b=el("b");b.style.cssText=`left:${(4+Math.random()*92).toFixed(1)}%;top:${(6+Math.random()*86).toFixed(1)}%;--t:${(3.8+Math.random()*3).toFixed(2)}s;--w:${(-Math.random()*6).toFixed(2)}s;scale:${(.6+Math.random()*.9).toFixed(2)}`;tw.append(b)}
+    sec.prepend(sw,tw);
+  });
+  // a section title that comes into view the first time sends out a few stars from its star
+  if("IntersectionObserver" in window&&motion!=="none"){
+    const seenH=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;seenH.unobserve(e.target);
+      setTimeout(()=>{const r=e.target.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;const rtl=document.documentElement.dir!=="ltr";burst(rtl?r.right-14:r.left+14,r.top+r.height/2)},650)}),{rootMargin:"0px 0px -25% 0px"});
+    document.querySelectorAll(".reel h2,.says h2,.how h2,.talk h2").forEach(h=>seenH.observe(h));
+  }
+  // on a computer: a soft light follows the pointer
+  if(matchMedia("(hover:hover) and (pointer:fine)").matches&&motion!=="none"){
+    const sp=el("i","spot"); sp.setAttribute("aria-hidden","true"); document.body.append(sp); let f=0,x=0,y=0;
+    addEventListener("pointermove",e=>{x=e.clientX;y=e.clientY;if(!f)f=requestAnimationFrame(()=>{f=0;sp.style.transform=`translate3d(${x}px,${y}px,0)`;sp.classList.add("on")})},{passive:true});
+    document.addEventListener("pointerleave",()=>sp.classList.remove("on"));
+  }
+}
 }

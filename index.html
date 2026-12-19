@@ -28,7 +28,7 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <script src="content.js?v=1219177002" defer></script>
-<script src="site.js?v=1219177000" defer></script>
+<script src="site.js?v=1219180000" defer></script>
 <script>if(/[?&]perf/.test(location.search)){var p=document.createElement("script");p.src="perf.js?v=3";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
@@ -870,6 +870,42 @@ html{scrollbar-color:#2f6b70 #041316}
 .grid .none{grid-column:1/-1;margin:4px 0 8px;padding:28px 16px;border:1px dashed var(--ln2);border-radius:16px;text-align:center;color:var(--mu);line-height:1.7}
 #share.done{color:var(--t1);background:linear-gradient(var(--sf2),var(--sf2)) padding-box,var(--edge-hi) border-box}
 html[dir=ltr] #share svg{transform:none}
+/* ================= v6: more light and more play, all drawn on the graphics side (only position and fade change, nothing is repainted each frame) ================= */
+/* a thin rail of light down each side of the screen, with a bright spark running along it */
+.rails{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.rails i{position:absolute;top:0;bottom:0;width:2px;background:linear-gradient(180deg,#e6b95e00,#e6b95e30 30%,#3fbcb030 70%,#3fbcb000)}
+.rails i:first-child{left:0}.rails i:last-child{right:0}
+.rails i::after{content:"";position:absolute;left:-1px;top:0;width:4px;height:20vh;border-radius:4px;background:linear-gradient(180deg,#fff0,#f7dfa0 35%,#fff 50%,#6fe0d4 65%,#fff0);box-shadow:0 0 14px 2px #e6b95e70;transform:translateY(-25vh);animation:rail 7s cubic-bezier(.5,0,.5,1) infinite}
+.rails i:last-child::after{animation-delay:-3.5s;animation-direction:reverse}
+@keyframes rail{from{transform:translateY(-25vh)}to{transform:translateY(105vh)}}
+html.vopen .rails,html.vopen .spot{display:none}
+/* on a computer: a soft light that follows the pointer over the page */
+.spot{position:fixed;left:0;top:0;z-index:4;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#e6b95e1c,#3fbcb010 48%,#3fbcb000 72%);opacity:0;transition:opacity .6s;will-change:transform}
+.spot.on{opacity:1}
+/* a band of light that crosses each home part now and then (behind its content) */
+.lsweep{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.lsweep::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:30%;background:linear-gradient(100deg,#fff0,#f7dfa012 38%,#ffffff24 50%,#6fe0d412 62%,#fff0);transform:translateX(-150%) skewX(-18deg);animation:lsw 10s cubic-bezier(.45,0,.25,1) calc(var(--k,0)*1.7s + 1.2s) infinite}
+@keyframes lsw{0%{transform:translateX(-150%) skewX(-18deg)}38%,100%{transform:translateX(420%) skewX(-18deg)}}
+/* small stars that twinkle in the background of each home part */
+.twk{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.twk b{position:absolute;width:9px;height:9px;background:var(--gold);clip-path:var(--star);opacity:0;animation:twk2 var(--t,4.6s) ease-in-out var(--w,0s) infinite}
+.twk b:nth-child(3n){background:#fff}.twk b:nth-child(4n){background:var(--t1)}
+@keyframes twk2{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:.95;transform:scale(1) rotate(40deg)}70%{opacity:.5;transform:scale(.7) rotate(70deg)}}
+/* every home tile and section card lights its edge once as it comes in */
+.tile:not(.cta)::after,.card::after{content:"";position:absolute;inset:0;z-index:4;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px #f7dfa0d9,inset 0 0 28px #e6b95e59;opacity:0}
+.tile.in:not(.cta)::after{animation:tglow 1.7s ease-out calc(var(--d,0s) + .55s) both}
+.card.in::after{animation:tglow 1.5s ease-out calc(var(--d,0s) + .45s) both}
+@keyframes tglow{0%{opacity:0}28%{opacity:1}100%{opacity:0}}
+/* the review that comes to the middle sends a ring of light out of its quote mark */
+.say i::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #f7dfa0;opacity:0;pointer-events:none}
+.say.on i::after{animation:qping 1.5s ease-out .25s}
+@keyframes qping{0%{opacity:.9;transform:scale(.8)}100%{opacity:0;transform:scale(2)}}
+/* the moving strip: on a computer a light runs over the cover under the pointer */
+@media(hover:hover){.track button::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:40%;pointer-events:none;background:linear-gradient(100deg,#fff0,#ffffff59 50%,#fff0);transform:translateX(-160%) skewX(-16deg)}
+  .track button:hover::after{transition:transform .9s cubic-bezier(.3,.7,.2,1);transform:translateX(330%) skewX(-16deg)}}
+.off .lsweep::before,.off .twk b,.says.off .lsweep::before,.says.off .twk b,html.vopen .lsweep::before,html.vopen .twk b{animation-play-state:paused}
+[data-motion=soft] .rails,[data-motion=none] .rails,[data-motion=soft] .lsweep,[data-motion=none] .lsweep,[data-motion=soft] .twk,[data-motion=none] .twk,[data-motion=none] .spot{display:none}
+[data-motion=none] .tile::after,[data-motion=none] .card::after,[data-motion=none] .say i::after{animation:none!important}
 </style>
 </head>
 <body>
