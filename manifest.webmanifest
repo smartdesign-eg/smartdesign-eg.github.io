@@ -1,0 +1,25 @@
+{
+  "name": "Smart Design",
+  "short_name": "Smart Design",
+  "description": "المطلوب عليك، والتصميم علينا. شوف الشغل واطلب تصميمك على واتساب.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "lang": "ar",
+  "dir": "rtl",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#061b1e",
+  "theme_color": "#061b1e",
+  "categories": ["design", "education", "business"],
+  "icons": [
+    { "src": "img/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/app-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "اكتب طلبك", "short_name": "اطلب", "url": "/#order", "icons": [{ "src": "img/app-192.png", "sizes": "192x192" }] },
+    { "name": "بريزنتيشن", "url": "/#slides", "icons": [{ "src": "img/app-192.png", "sizes": "192x192" }] },
+    { "name": "بوسترات", "url": "/#posters", "icons": [{ "src": "img/app-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1646,6 +1646,8 @@ function pickWork(title){return new Promise(done=>{
     $("pkg").replaceChildren(...D.WORKS.filter(w=>!w.video&&(!s||(w.ar+" "+w.en).toLowerCase().includes(s))).slice(0,80).map(w=>h("button",{type:"button",onclick:()=>{chosen=w;d.close()}},imgEl(thumb(w)),h("b",{dir:"auto"},w.ar+" · "+nameOf(w.cat)))))};
   q.value=""; q.oninput=draw; $("pkx").onclick=()=>d.close(); d.onclose=()=>done(chosen); draw(); d.showModal();
 })}
+// the logo on the site's teal, for phone home screens (they round or cut the corners themselves, so the logo keeps clear of the edges)
+function onTeal(img,n,frac){const cv=canvas(n,n),x=cv.getContext("2d");x.fillStyle="#082527";x.fillRect(0,0,n,n);const g=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n*.5);g.addColorStop(0,"rgba(47,181,173,.45)");g.addColorStop(1,"rgba(47,181,173,0)");x.fillStyle=g;x.fillRect(0,0,n,n);const s=n*frac,k=Math.min(s/img.width,s/img.height),w=img.width*k,hh=img.height*k;x.imageSmoothingQuality="high";x.drawImage(shrink(img,Math.max(w,1),Math.max(hh,1),"rgba(0,0,0,0)"),(n-w)/2,(n-hh)/2,w,hh);return enc(cv,.92,"image/png")}
 function square(img,n,type,q){const cv=canvas(n,n),x=cv.getContext("2d"),k=Math.min(n/img.width,n/img.height),w=img.width*k,hh=img.height*k;x.imageSmoothingQuality="high";x.drawImage(shrink(img,Math.max(w,1),Math.max(hh,1),"rgba(0,0,0,0)"),(n-w)/2,(n-hh)/2,w,hh);return enc(cv,q||.92,type)}
 function lookView(){
   const L=D.LOOK, lc=()=>change("look","الشكل");
@@ -1665,13 +1667,13 @@ function lookView(){
     h("div",{class:"card"},h("h3",{},"اللوجو"),h("div",{class:"tileprev"},h("img",{src:logoUrl("img/logo.webp"),alt:"",style:"width:96px;height:96px;object-fit:contain;background:#0d3437"}),
       h("button",{class:"ib gold",type:"button",onclick:async()=>{const [f]=await pickFiles("image/*",false);if(!f)return;
         if(!await ask("هتبدّل لوجو الموقع؟ بيظهر في أول الصفحة، وفي الشريط اللي فوق، وفي آخر الصفحة، وأيقونة الموقع.","أيوه بدّله","لأ"))return;
-        try{busy("بجهز اللوجو…");const img=await decode(f);put("img/logo.webp",await square(img,420));put("img/logo-small.webp",await square(img,96));put("img/icon.png",await square(img,180,"image/png"));
+        try{busy("بجهز اللوجو…");const img=await decode(f);put("img/logo.webp",await square(img,420));put("img/logo-small.webp",await square(img,96));put("img/icon.png",await onTeal(img,180,.84));put("img/app-192.png",await square(img,192,"image/png"));put("img/app-512.png",await square(img,512,"image/png"));put("img/app-maskable.png",await onTeal(img,512,.74));
           D.VERSIONS["site/logo"]=D.VERSIONS["site/icon"]=Date.now();dirty.logo=dirty.icon=true;change("logo","اللوجو");render()}catch(e){toast("الملف ده مش صورة ينفع تتفتح.")}finally{busy("")}}},icon("swap"),"بدّل اللوجو"),
       h("small",{class:"muted"},"يفضل صورة مربعة بخلفية شفافة (PNG)."))),
     h("div",{class:"card"},h("h3",{},"اسم الموقع ووصفه (في جوجل ولما حد يبعت اللينك)"),
       field("اسم الصفحة",mi("title","Smart Design")),field("الوصف في جوجل",mi("desc","")),field("العنوان لما اللينك يتبعت",mi("ogt","Smart Design")),field("الوصف لما اللينك يتبعت",mi("ogd","")),
       h("div",{class:"tileprev"},h("img",{src:uploads.has("img/share.jpg")?uploads.get("img/share.jpg").url:SITE+"img/share.jpg"+(D.VERSIONS["site/share"]?"?v="+D.VERSIONS["site/share"]:""),alt:"",style:"width:200px;height:100px;object-fit:cover"}),
-        h("button",{class:"ib",type:"button",onclick:async()=>{const [f]=await pickFiles("image/*",false);if(!f)return;try{const img=await decode(f);put("img/share.jpg",await enc(fill(img,1200,600),.86,"image/jpeg"));D.VERSIONS["site/share"]=Date.now();dirty.share=true;change("share","صورة المشاركة");render()}catch(e){toast("الملف ده مش صورة ينفع تتفتح.")}}},icon("swap"),"بدّل صورة المشاركة"),
+        h("button",{class:"ib",type:"button",onclick:async()=>{const [f]=await pickFiles("image/*",false);if(!f)return;try{const img=await decode(f);put("img/share.jpg",await enc(fill(img,1200,630),.86,"image/jpeg"));D.VERSIONS["site/share"]=Date.now();dirty.share=true;change("share","صورة المشاركة");render()}catch(e){toast("الملف ده مش صورة ينفع تتفتح.")}}},icon("swap"),"بدّل صورة المشاركة"),
         h("small",{class:"muted"},"دي الصورة اللي بتظهر لما حد يبعت لينك الموقع على واتساب أو فيسبوك.")))];
 }
 

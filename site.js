@@ -35,6 +35,10 @@ for(const k in CATS) document.querySelectorAll(`#links a[href="#${k}"],.tile[hre
 // words the site says, changed from the control panel (content.js → TEXTS)
 const TX=typeof TEXTS!=="undefined"&&TEXTS?TEXTS:{};
 const PARTS={poster:["البوستر 80×200","Poster 80×200"],flyer:["الفلاير A4","A4 flyer"],brochure:["البروشور","Brochure"],cards:["الكروت","Cards"],photopoint:["الفوتو بوينت","Photo point"],stickers:["الستيكرات","Stickers"]};
+{ const o=location.origin+"/", ld={"@context":"https://schema.org","@type":"Organization",name:"Smart Design",url:o,logo:o+"img/app-512.png",image:o+"img/share.jpg",
+    description:"بريزنتيشن وبوسترات وأبحاث وفلايرات وبروشورات وكروت وعلب أدوية ولوجوهات",sameAs:[CONTACT.facebook,CONTACT.instagram].filter(Boolean)};
+  if(CONTACT.whatsapp) ld.contactPoint={"@type":"ContactPoint",telephone:"+"+String(CONTACT.whatsapp).replace(/\D/g,""),contactType:"customer service",availableLanguage:["ar","en"]};
+  const sc=document.createElement("script"); sc.type="application/ld+json"; sc.textContent=JSON.stringify(ld); document.head.append(sc) }
 // a presentation whose pages and video are still being made (from a PowerPoint added in the panel) waits off the site
 for(let i=WORKS.length-1;i>=0;i--) if(WORKS[i]&&WORKS[i].wait) WORKS.splice(i,1);
 const IDS=Object.keys(CATS), worksOf=k=>WORKS.filter(w=>w.cat===k);
@@ -77,7 +81,7 @@ const farSeen="IntersectionObserver" in window?new IntersectionObserver(es=>es.f
 const built=new Map();
 function card(w,u,i,first,list){
   const b=el("button","card"+(w.feature?" wide":"")); b.style.setProperty("--i",Math.min(i,12)); const p=el("span","pic"), m=new Image(), h=el("h3","",w[lang]), src=coversOf(w);
-  b.type="button"; h.dir=dirOf(w[lang]); m.alt=""; m.decoding="async";
+  b.type="button"; b.dataset.find=norm([w.ar,w.en,w.arNote,w.enNote,w.id].join(" ")); h.dir=dirOf(w[lang]); m.alt=""; m.decoding="async";
   if(i<first) m.fetchPriority="high"; else m.loading="lazy";
   m.onerror=()=>{src.shift();if(src.length>1||src[0]) m.src=src[0];else m.onerror=null};
   m.src=src[0]; p.append(m);
@@ -95,6 +99,7 @@ function section(k){
   // ordering goes through the order form, with this section already picked
   const ob=link("btn gold",t(oar,oen),o); ob.dataset.pick=k; ob.prepend(fx()); tw.append(badge(k),name,ob); top.append(tw);
   const g=el("div","grid "+k); g.style.setProperty("--n",cols);
+  if(mine.length>=10) top.append(finder(g,t(ar,en)));
   g.append(...mine.map((w,i)=>card(w,u,i,cols*(cols>2?1:2),mine)));
   // the last row is always full: an order tile takes whatever is left
   const wide=k==="research"&&phone.matches?0:mine.filter(w=>w.feature).length, left=(mine.length+(cols>1?wide:0))%cols;
@@ -102,6 +107,23 @@ function section(k){
   const n=IDS[(IDS.indexOf(k)+1)%IDS.length], nx=link("next","","#"+n), box=el("div","wrap");
   nx.append(el("span","",T("sec.next","القسم اللي بعده","Next section")),el("b","",t(CATS[n][0],CATS[n][1])));
   box.append(g,nx); built.set(key,[top,box]); return [top,box];
+}
+
+/* ---------- finding a design in a long section: the cards narrow down as you type ---------- */
+function norm(x){return String(x||"").toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim()}
+function finder(g,name){
+  const f=el("label","find"), q=el("input"), none=el("p","none",T("sec.none","مفيش تصميم بالاسم ده. جرّب كلمة تانية، أو اطلبه وإحنا نصممه.","No design by that name yet. Try another word, or order it and we'll design it."));
+  f.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>';
+  q.type="search"; q.autocomplete="off"; q.enterKeyHint="search"; q.placeholder=T("sec.find","دوّر في ","Search ")+name+"…"; q.setAttribute("aria-label",q.placeholder);
+  none.hidden=true;
+  q.oninput=()=>{
+    const w=norm(q.value); let n=0;
+    for(const c of g.querySelectorAll(".card")){const hit=!w||c.dataset.find.includes(w);c.classList.toggle("gone",!hit);if(hit)n++}
+    for(const a of g.querySelectorAll(".ask")) a.classList.toggle("gone",!!w);
+    none.hidden=n>0; if(!none.isConnected) g.append(none);
+  };
+  q.onkeydown=e=>{if(e.key==="Enter")q.blur()};
+  f.append(q); const row=el("div","findrow"); row.append(f); return row;
 }
 
 /* ---------- a project: pages load while scrolling and leave memory once far away ---------- */
@@ -113,6 +135,7 @@ const see=new IntersectionObserver(es=>es.forEach(({target:m,isIntersecting:on})
 let ring=null, at=-1;
 function show(w,cover,list,d){
   if(list) ring=list.filter((x,i)=>list.indexOf(x)===i);
+  box.dataset.id=w.id; box.dataset.cat=w.cat;
   at=ring?ring.indexOf(w):-1;
   $("cap").replaceChildren(Object.assign(el("bdi","",w[lang]),{dir:dirOf(w[lang])}));
   const u=wa(T("wa.like","السلام عليكم، عايز تصميم زي: ","Hello, I would like a design like: ")+w[lang]); $("like").hidden=!u; if(u)$("like").href=u;
@@ -163,6 +186,13 @@ function zoomFrom(img){
 }
 function step(d){ if(!ring||ring.length<2||at<0) return; const n=ring[(at+d+ring.length)%ring.length]; show(n,coversOf(n)[0],null,d) }
 $("prev").onclick=()=>step(-1); $("next").onclick=()=>step(1);
+$("share").onclick=()=>{
+  const w=WORKS.find(x=>x.id===box.dataset.id); if(!w) return;
+  const url=location.origin+location.pathname+"#"+w.cat+"/"+w.id, title=w[lang]+" | Smart Design";
+  if(navigator.share) navigator.share({title,url}).catch(()=>{});
+  else if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(()=>{const b=$("share");b.classList.add("done");b.title=T("view.copied","اتنسخ اللينك","Link copied");setTimeout(()=>b.classList.remove("done"),1600)},()=>prompt(T("view.link","لينك التصميم:","The design's link:"),url));
+  else prompt(T("view.link","لينك التصميم:","The design's link:"),url);
+};
 addEventListener("keydown",e=>{
   if(box.open&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!e.altKey){ e.preventDefault(); step((e.key==="ArrowLeft")===(lang==="ar")?1:-1) }
   else if(e.key==="Escape"&&!sheet.hidden) closeSheet(true);
@@ -188,7 +218,7 @@ phone.onchange=()=>{go(true);if(typeof langLabel==="function")langLabel()};
 const calm={matches:false}; // the owner wants the motion on every device
 const inView=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight};
 function go(keep){
-  const id=location.hash.slice(1), stay=!CATS[id]&&!$("home").hidden;
+  const id=location.hash.slice(1).split("/")[0], stay=!CATS[id]&&!$("home").hidden;
   // where the browser can, the move morphs: the tile you tapped grows into the section's title band, and shrinks back into it on the way home
   if(!keep&&!stay&&document.startViewTransition&&!calm.matches&&!box.open){
     const from=now, to=CATS[id]?id:"", tileOf=k=>document.querySelector(`.tile[href="#${k}"] picture`), band=()=>document.querySelector("#section .top");
@@ -202,7 +232,7 @@ function go(keep){
   move(keep);
 }
 function move(keep){
-  const id=location.hash.slice(1), k=CATS[id]?id:"", spot=!k&&id&&$(id), smooth=!k&&!$("home").hidden&&!calm.matches?"smooth":"auto";
+  const [id,wid]=location.hash.slice(1).split("/"), k=CATS[id]?id:"", spot=!k&&id&&$(id), smooth=!k&&!$("home").hidden&&!calm.matches?"smooth":"auto";
   now=k; $("home").hidden=!!k; $("section").hidden=!k;
   if(k){ $("section").replaceChildren(...section(k)); rise(all("#section .card,#section .ask,#section .next")) }
   all("#sheet-g a").forEach(a=>a.classList.toggle("on",a.hash==="#"+k));
@@ -210,6 +240,9 @@ function move(keep){
   all("#links a").forEach(a=>{const on=!!k&&a.hash==="#"+k;a.classList.toggle("on",on);if(on){const L=$("links"),x=a.getBoundingClientRect(),y=L.getBoundingClientRect();L.scrollLeft+=x.left+x.width/2-y.left-y.width/2}});
   if(!keep){ if(spot&&(fresh||!(now in spots))) spot.scrollIntoView({behavior:smooth}); else scrollTo({top:fresh?0:spots[now]||0,behavior:smooth}) }
   fresh=false;
+  // a design's own link (#section/design): its section stays in the address, the design opens over it
+  const w=k&&wid&&worksOf(k).find(x=>x.id===wid);
+  if(w){ history.replaceState(null,"","#"+k); requestAnimationFrame(()=>show(w,coversOf(w)[0],worksOf(k))) }
 }
 
 /* ---------- things that rise into view ---------- */
