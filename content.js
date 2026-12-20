@@ -1,4 +1,4 @@
-// آخر نشر من لوحة التحكم: 2026-12-20T15:51:13.234Z
+// آخر نشر من لوحة التحكم: 2026-12-20T15:57:26.486Z
 /* ============================================================
    ده الملف الوحيد اللي بتعدل فيه
    ============================================================ */
@@ -78,7 +78,8 @@ const VERSIONS = {
   "home/logos": 1797691012619,
   "site/share": 1797699591612,
   "site/icon": 1797699591612,
-  "high-dam": 1797699591612
+  "high-dam": 1797699591612,
+  "myasthenia-gravis": 1797782193376
 };
 
 // 4) الأعمال — الترتيب هنا هو ترتيب الظهور في الموقع
@@ -118,9 +119,10 @@ const WORKS = [
   { id: "microorganisms-cancer", cat: "posters", pages: 1, ar: "Microorganisms as a Novel Therapy Against Cancer", en: "Microorganisms as a Novel Therapy Against Cancer" },
 
   // ── أبحاث وتقارير ──
-  { id: "proteins", cat: "research", pages: 10, ar: "Proteins", en: "Proteins" },
   { id: "grassland", cat: "research", pages: 6, ar: "Biomes: Grassland", en: "Biomes: Grassland" },
+  { id: "myasthenia-gravis", cat: "research", pages: 6, ar: "Myasthenia Gravis", en: "Myasthenia Gravis" },
   { id: "high-dam", cat: "research", pages: 15, ar: "الأهمية الاقتصادية والتاريخية للسد العالي", en: "The High Dam: Economic and Historical Importance" },
+  { id: "proteins", cat: "research", pages: 10, ar: "Proteins", en: "Proteins" },
   { id: "cefa-storm", cat: "research", pages: 12, feature: true, ar: "Cefa Storm", en: "Cefa Storm", arNote: "كتيب على شكل ملف قضية، 12 صفحة", enNote: "A booklet designed as a case file, 12 pages" },
   { id: "thermometers-red", cat: "research", pages: 6, ar: "Thermometers", en: "Thermometers" },
   { id: "lenses-violet", cat: "research", pages: 6, ar: "Convex & Concave Lenses", en: "Convex & Concave Lenses" },
