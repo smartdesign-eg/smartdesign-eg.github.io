@@ -589,9 +589,16 @@ const watch=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)ret
 }),{rootMargin:"0px 0px -12% 0px"});  // a tall box (the order form) shows as soon as its top comes in
 all(".reveal,[data-count],[data-num]").forEach(e=>watch.observe(e));
 rise(all(".tile")); window.SD_OK=1;
-// the order set in the control panel leads everywhere: one design from each section in turn (in the sections' order), the first of each section first,
-// so a design put first in its section turns round the logo and leads the moving strip by itself
-const PRIO=(()=>{const L=IDS.filter(k=>k!=="video"&&k!=="logos").map(worksOf),out=[];for(let r=0;;r++){let any=false;for(const l of L){const w=l[r];if(w){any=true;if(!w.video)out.push(w)}}if(!any)break}return out})();
+// a varied mix, new on every visit: one design per project (the poster, flyer, box and cards of one project count as one), the sections in turn in a random order;
+// the design put first in each section is always in it (once per project), the rest is drawn at random
+const pkey=w=>{const t=String(w.en||w.ar||w.id).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g," ").trim().split(" ");return (/^(dental|the|what|green|natural|human|lab|main|dark|profile|clinical|organic|used|animal|medication|nursing)$/.test(t[0])&&t[1]?t[0]+" "+t[1]:t[0])||w.id};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const MIX=(()=>{const ks=IDS.filter(k=>k!=="video"&&k!=="logos"), seen=new Set(), out=[];
+  const add=w=>{const k=pkey(w);if(!w||w.video||seen.has(k))return;seen.add(k);out.push(w)};
+  shuffle(ks.map(k=>worksOf(k)[0]).filter(Boolean)).forEach(add);
+  const firsts=out.slice(), L=shuffle(ks.slice()).map(k=>shuffle(worksOf(k).slice(1)));
+  for(let r=0,any=true;any;r++){any=false;for(const l of L)if(l[r]){any=true;add(l[r])}}
+  out.firsts=firsts;return out})();
 const decoded=m=>(m.decode?m.decode():Promise.reject()).catch(()=>new Promise(r=>{if(m.complete)r();else{m.addEventListener("load",r,{once:true});m.addEventListener("error",r,{once:true})}}));
 // the cards round the logo use a small copy of the cover (they are small, so a big picture only costs the phone memory while they turn); the cover stands in if the copy is missing
 all(".o-card img").forEach(m=>{const fb=()=>{if(m.dataset.fb||!/\/orb\.webp/.test(m.src))return;m.dataset.fb=1;m.src=m.src.replace("/orb.webp","/cover.webp")};if(m.complete&&!m.naturalWidth)fb();else m.addEventListener("error",fb,{once:true})});
@@ -603,9 +610,9 @@ all(".o-card img").forEach(m=>{const fb=()=>{if(m.dataset.fb||!/\/orb\.webp/.tes
     c.dataset.id=w.id;m.alt="";m.decoding="async";m.fetchPriority="low";m.onerror=()=>{src.shift();if(src[0])m.src=src[0];else m.onerror=null};m.src=src[0];c.append(m);p.append(c);
     // each picture is decoded and its shape known before it is put in, so nothing changes size while it turns
     return {p,done:decoded(m).then(()=>{if(m.naturalWidth)p.style.setProperty("--ar",(m.naturalWidth/m.naturalHeight).toFixed(3))})}};
-  // the first ring: the first designs in the order (the page already carries them; if the order changed since, the ring is set again)
+  // the first ring: a new draw from the mix on every visit (the page carries no cards of its own when the choice is automatic)
   let first=[...(ring1?ring1.querySelectorAll(".o-card[data-id]"):[])].map(c=>c.dataset.id);
-  const want=auto?PRIO.slice(0,RN):[];
+  const want=auto?shuffle(MIX.slice(0,RN)):[];
   if(ring1&&want.length>=4&&want.map(w=>w.id).join()!==first.join()){
     const items=want.map((w,i)=>card(w,i*360/want.length)); first=want.map(w=>w.id);
     // a whole new ring takes its place, its cards set at the same point of the turn as the ring, so they always face the screen
@@ -614,9 +621,9 @@ all(".o-card img").forEach(m=>{const fb=()=>{if(m.dataset.fb||!/\/orb\.webp/.tes
       if(d){nr.style.animationDelay=d;items.forEach(x=>x.p.firstChild.style.animationDelay=d)}
       nr.append(...items.map(x=>x.p));ring1.replaceWith(nr)}));
   }
-  // the second ring, turning the other way: the next designs in the order, as many as the first ring holds
+  // the second ring, turning the other way: the next designs of the mix, as many as the first ring holds
   if(scene&&document.documentElement.dataset.motion!=="none"){
-    const taken=new Set(first), pick=PRIO.filter(w=>!taken.has(w.id)).slice(0,auto?RN:Math.min(RN,Math.max(4,first.length)));
+    const taken=new Set(first), pick=shuffle(MIX.filter(w=>!taken.has(w.id)).slice(0,auto?RN:Math.min(RN,Math.max(4,first.length))));
     if(pick.length>=4){
       const ring=el("div","o-ring o-ring2"); ring.setAttribute("aria-hidden","true");
       const items=pick.map((w,i)=>card(w,i*360/pick.length+360/pick.length/2));
@@ -625,9 +632,10 @@ all(".o-card img").forEach(m=>{const fb=()=>{if(m.dataset.fb||!/\/orb\.webp/.tes
   }
 }
 function belt(){
-  // a mixed run of covers: one from each section in turn
-  // the designs in the order set in the control panel; an even number, so both rows hold as many
-  const max=Math.min(phone.matches?20:30,PRIO.length), pick=PRIO.slice(0,max-max%2);
+  // an even number, so both rows hold as many
+  // the strip: the first designs of each section (once per project), then designs the rings round the logo are not showing, all mixed
+  const inRings=new Set(MIX.slice(0,20)), rest=MIX.filter(w=>!inRings.has(w)), list=MIX.firsts.concat(rest.length>=8?rest:MIX.filter(w=>!MIX.firsts.includes(w)));
+  const max=Math.min(phone.matches?20:30,list.length), pick=shuffle(list.slice(0,max-max%2));
   // every cover is fetched and decoded first, off the page, while nobody is scrolling; the strip is put in only once, with each picture's size already known,
   // so nothing in it loads, decodes or changes width while it slides by (that was the stutter when scrolling down to it on phones)
   const ready=[];

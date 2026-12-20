@@ -652,7 +652,8 @@ function coverOf(w){const c=`img/work/${w.id}/cover.webp`;if(exists(c))return c;
 const ringAuto=()=>D.LOOK.ringAuto!==false;
 function prioWorks(){const ks=D.SECTIONS.filter(x=>x&&x.id&&!x.hidden&&x.id!=="video"&&x.id!=="logos").map(x=>x.id),L=ks.map(k=>D.WORKS.filter(w=>w.cat===k&&!w.wait)),out=[];
   for(let r=0;;r++){let any=false;for(const l of L){const w=l[r];if(w){any=true;if(!w.video)out.push(w)}}if(!any)break}return out}
-const ringIds=()=>ringAuto()?prioWorks().slice(0,10).map(w=>w.id):(D.LOOK.floaters||[]);
+// automatic: the site draws both rings itself on every visit (a varied mix, the first design of each section always in it), so the page carries none
+const ringIds=()=>ringAuto()?[]:(D.LOOK.floaters||[]);
 // the ring written in the page follows the order: when the order changed, it is written again
 function syncRing(){const cur=((htmlText.split("<!--sd:floaters-->")[1]||"").split("<!--/sd:floaters-->")[0].match(/data-id="[^"]+"/g)||[]).map(s=>s.slice(9,-1));if(cur.join()!==ringIds().filter(id=>D.WORKS.some(w=>w.id===id)).slice(0,12).join())dirty.floaters=true}
 function floatersHtml(){
@@ -1678,8 +1679,8 @@ function lookView(){
   return [h("h2",{},"الشكل"),
     h("div",{class:"card"},h("h3",{},"الحركة في الموقع"),radios),
     h("div",{class:"card"},h("h3",{},"التصميمات اللي بتلف حوالين اللوجو"),
-      h("label",{class:"check"},h("input",{type:"checkbox",checked:L.ringAuto!==false,onchange:x=>{L.ringAuto=x.target.checked;dirty.floaters=true;lc();render()}}),"لوحدها من أول تصميمات كل قسم، بالترتيب اللي في «الشغل»"),
-      L.ringAuto!==false?h("p",{class:"lead"},"اللي بتحطه الأول في أي قسم بيلف حوالين اللوجو لوحده، وبيظهر الأول في الشريط اللي بيتحرك تحت. الحلقتين فيهم نفس العدد (10 و10)."):null,
+      h("label",{class:"check"},h("input",{type:"checkbox",checked:L.ringAuto!==false,onchange:x=>{L.ringAuto=x.target.checked;dirty.floaters=true;lc();render()}}),"لوحدها: تشكيلة متنوعة بتتغير كل زيارة، وأول تصميم في كل قسم موجود دايمًا"),
+      L.ringAuto!==false?h("p",{class:"lead"},"كل زيارة بتطلع تشكيلة مختلفة من أنواع ومشاريع مختلفة، من غير ما يتكرر نفس المشروع، حوالين اللوجو وفي الشريط اللي بيتحرك تحت. التصميم اللي بتحطه الأول في أي قسم بيظهر دايمًا. الحلقتين فيهم نفس العدد (10 و10)."):null,
       L.ringAuto!==false?null:h("p",{class:"lead"},"من 4 لـ 12 تصميم من شغلك، بيلفوا حوالين اللوجو في أول الصفحة. الأحسن تخلط بين الطويل (البوستر) والعريض (البريزنتيشن)."),
       L.ringAuto!==false?null:slots),
     h("div",{class:"card"},h("h3",{},"اللوجو"),h("div",{class:"tileprev"},h("img",{src:logoUrl("img/logo.webp"),alt:"",style:"width:96px;height:96px;object-fit:contain;background:#0d3437"}),
