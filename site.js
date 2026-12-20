@@ -161,7 +161,7 @@ function show(w,cover,list,d){
     };
     // a team package names each piece
     const head=hasShow(w)?[el("h3","",T("view.show","العرض بالانتقالات","The show with its transitions")),film(),el("h3","",T("view.slides","الشرايح","The slides"))]:[];
-    view.replaceChildren(...head,...(w.parts?Object.entries(w.parts).flatMap(([k,l],i)=>[el("h3","",t(PARTS[k][0],PARTS[k][1])),...l.map((n,x)=>one(n,i+x+1))]):pagesOf(w).map(one)));
+    view.replaceChildren(...head,...(w.parts?Object.entries(w.parts).flatMap(([k,l],i)=>[el("h3","",t(...(PARTS[k]||[k,k]))),...l.map((n,x)=>one(n,i+x+1))]):pagesOf(w).map(one)));
   }
   view.scrollTop=0; view.focus({preventScroll:true});
 }
