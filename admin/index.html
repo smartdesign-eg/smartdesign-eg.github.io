@@ -647,8 +647,16 @@ function tilesHtml(){
 const flDims={};
 function coverOf(w){const c=`img/work/${w.id}/cover.webp`;if(exists(c))return c;const r=refsOf(w)[0];return r?r.path:c}
 // the designs that circle the logo in the header: each one at its place on the ring, shaped like its own picture
+// the cards round the logo: unless the owner picks them by hand, they are the first designs of each section, one from each section in turn, in the order set here,
+// so a design put first in its section turns round the logo by itself (the site picks the second ring the same way)
+const ringAuto=()=>D.LOOK.ringAuto!==false;
+function prioWorks(){const ks=D.SECTIONS.filter(x=>x&&x.id&&!x.hidden&&x.id!=="video"&&x.id!=="logos").map(x=>x.id),L=ks.map(k=>D.WORKS.filter(w=>w.cat===k&&!w.wait)),out=[];
+  for(let r=0;;r++){let any=false;for(const l of L){const w=l[r];if(w){any=true;if(!w.video)out.push(w)}}if(!any)break}return out}
+const ringIds=()=>ringAuto()?prioWorks().slice(0,10).map(w=>w.id):(D.LOOK.floaters||[]);
+// the ring written in the page follows the order: when the order changed, it is written again
+function syncRing(){const cur=((htmlText.split("<!--sd:floaters-->")[1]||"").split("<!--/sd:floaters-->")[0].match(/data-id="[^"]+"/g)||[]).map(s=>s.slice(9,-1));if(cur.join()!==ringIds().filter(id=>D.WORKS.some(w=>w.id===id)).slice(0,12).join())dirty.floaters=true}
 function floatersHtml(){
-  const ids=(D.LOOK.floaters||[]).filter(id=>D.WORKS.some(w=>w.id===id)).slice(0,12), n=ids.length;
+  const ids=ringIds().filter(id=>D.WORKS.some(w=>w.id===id)).slice(0,12), n=ids.length;
   return ids.map((id,i)=>{const w=D.WORKS.find(x=>x.id===id), c=coverOf(w), o=c.replace(/\/cover\.webp$/,"/orb.webp"), p=o!==c&&exists(o)?o:c, folder=p.split("/")[2], d=flDims[id]||[480,340];
     return `<span class="o-pos" style="--a:${+(i*360/n).toFixed(2)}deg;--ar:${+(d[0]/d[1]).toFixed(3)}"><span class="o-card" data-id="${id}"><img src="${p}${D.VERSIONS[folder]?"?v="+D.VERSIONS[folder]:""}" width="${d[0]}" height="${d[1]}" alt="" decoding="async" fetchpriority="low"></span></span>`}).join("");
 }
@@ -784,7 +792,8 @@ async function commitAll(parts){
   await catchUp();
   const stamp=STAMP=new Date().toISOString();
   // a design that turns round the logo and got a new cover: the ring shows the new one
-  for(const id of D.LOOK.floaters||[]){const w=D.WORKS.find(x=>x.id===id);if(!w)continue;const f=coverOf(w).split("/")[2];if((D.VERSIONS[f]||0)!==(D0.VERSIONS[f]||0)||uploads.has(coverOf(w))){delete flDims[id];dirty.floaters=true}}
+  syncRing();
+  for(const id of ringIds()){const w=D.WORKS.find(x=>x.id===id);if(!w)continue;const f=coverOf(w).split("/")[2];if((D.VERSIONS[f]||0)!==(D0.VERSIONS[f]||0)||uploads.has(coverOf(w))){delete flDims[id];dirty.floaters=true}}
   if(dirty.floaters) await measureFloaters();
   const contentChanged=!same(D,D0)||raw.has("content.js");
   const text=contentChanged?(same(D,D0)?srcText:writeData(srcText,D,stamp)):null;
@@ -928,7 +937,7 @@ async function pokeDeck(id){
 /* ---------- the preview: the site as it will look, with the changes still waiting (new pictures come from this device) ---------- */
 let pvMode="phone";
 async function previewHtml(){
-  if(dirty.floaters) await measureFloaters();
+  syncRing(); if(dirty.floaters) await measureFloaters();
   const content=same(D,D0)?srcText:writeData(srcText,D,new Date().toISOString());
   let html=applyHtml(htmlText);
   const map={}; for(const [p,u] of uploads) map[p]=u.url;
@@ -1063,6 +1072,8 @@ async function makeCover(w,frame){
   put(`img/work/${w.id}/cover.webp`,await enc(cv,.8)); D.VERSIONS[w.id]=Date.now();
   // a small copy for the cards that turn round the logo on the home page (they are small, so a big picture there only costs the phone memory)
   {const k=Math.min(1,300/Math.max(cv.width,cv.height));put(`img/work/${w.id}/orb.webp`,await enc(shrink(cv,Math.round(cv.width*k),Math.round(cv.height*k)),.82))}
+  // and one for the moving strip of «من شغلنا» (440 high at most)
+  {const k=Math.min(1,440/cv.height);put(`img/work/${w.id}/mid.webp`,await enc(k<1?shrink(cv,Math.round(cv.width*k),Math.round(cv.height*k)):cv,.82))}
   if(files.has(`img/work/${w.id}/cover.avif`)) dels.add(`img/work/${w.id}/cover.avif`);
 }
 const usedBy=(folder,except)=>D.WORKS.filter(x=>x!==except&&refsOf(x).some(r=>r.folder===folder));
@@ -1074,7 +1085,7 @@ function newId(text,pre){
 }
 function nextNumber(folder){let m=0;for(const p of [...files.keys(),...uploads.keys()]){const r=p.match(new RegExp(`^img/work/${escRe(folder)}/(\\d+)\\.webp$`));if(r&&!dels.has(p))m=Math.max(m,+r[1])}return m+1}
 async function measure(src){try{const r=await fetch(src,{cache:"force-cache"});const m=await decode(await r.blob());return [m.width,m.height]}catch(e){return null}}
-async function measureFloaters(){for(const id of D.LOOK.floaters||[]){if(flDims[id])continue;const w=D.WORKS.find(x=>x.id===id);if(!w)continue;const p=coverOf(w);const u=uploads.get(p);flDims[id]=(u?await (async()=>{const m=await decode(u.blob);return [m.width,m.height]})():await measure(SITE+p+ver(p.split("/")[2])))||[480,340]}}
+async function measureFloaters(){for(const id of ringIds()){if(flDims[id])continue;const w=D.WORKS.find(x=>x.id===id);if(!w)continue;const p=coverOf(w);const u=uploads.get(p);flDims[id]=(u?await (async()=>{const m=await decode(u.blob);return [m.width,m.height]})():await measure(SITE+p+ver(p.split("/")[2])))||[480,340]}}
 
 /* ---------- screens ---------- */
 const TABS=[["home","الرئيسية","home"],["works","الشغل","grid"],["sections","الأقسام","layers"],["texts","الكلام","type"],["reviews","الآراء","chat"],["form","فورم الطلب","form"],["contact","التواصل","phone"],["look","الشكل","spark"],["files","الملفات","folder"],["history","النسخ القديمة","clock"]];
@@ -1199,7 +1210,7 @@ async function removeWork(w){
     for(const p of [...files.keys(),...uploads.keys()]) if(p.startsWith(`img/work/${w.id}/`)) drop(p);
     if(files.has(`video/${w.id}.mp4`)||uploads.has(`video/${w.id}.mp4`)) drop(`video/${w.id}.mp4`);
     delete D.VERSIONS[w.id];
-  }else for(const p of [`img/work/${w.id}/cover.webp`,`img/work/${w.id}/cover.avif`,`img/work/${w.id}/orb.webp`]) if(files.has(p)||uploads.has(p)) drop(p);
+  }else for(const p of [`img/work/${w.id}/cover.webp`,`img/work/${w.id}/cover.avif`,`img/work/${w.id}/orb.webp`,`img/work/${w.id}/mid.webp`]) if(files.has(p)||uploads.has(p)) drop(p);
   if((D.LOOK.floaters||[]).includes(w.id)){D.LOOK.floaters=D.LOOK.floaters.filter(x=>x!==w.id);dirty.floaters=true}
   log.delete("new:"+w.id); log.delete("edit:"+w.id); change("del:"+w.id,"اتشال: "+(w.ar||w.en)); render(); toast("اتشال. دوس «نشر» تحت عشان يتشال من الموقع.");
 }
@@ -1666,7 +1677,11 @@ function lookView(){
   const logoUrl=k=>uploads.has(k)?uploads.get(k).url:SITE+k+(D.VERSIONS["site/logo"]&&k.includes("logo")?"?v="+D.VERSIONS["site/logo"]:"");
   return [h("h2",{},"الشكل"),
     h("div",{class:"card"},h("h3",{},"الحركة في الموقع"),radios),
-    h("div",{class:"card"},h("h3",{},"التصميمات اللي بتلف حوالين اللوجو"),h("p",{class:"lead"},"من 4 لـ 12 تصميم من شغلك، بيلفوا حوالين اللوجو في أول الصفحة. الأحسن تخلط بين الطويل (البوستر) والعريض (البريزنتيشن)."),slots),
+    h("div",{class:"card"},h("h3",{},"التصميمات اللي بتلف حوالين اللوجو"),
+      h("label",{class:"check"},h("input",{type:"checkbox",checked:L.ringAuto!==false,onchange:x=>{L.ringAuto=x.target.checked;dirty.floaters=true;lc();render()}}),"لوحدها من أول تصميمات كل قسم، بالترتيب اللي في «الشغل»"),
+      L.ringAuto!==false?h("p",{class:"lead"},"اللي بتحطه الأول في أي قسم بيلف حوالين اللوجو لوحده، وبيظهر الأول في الشريط اللي بيتحرك تحت. الحلقتين فيهم نفس العدد (10 و10)."):null,
+      L.ringAuto!==false?null:h("p",{class:"lead"},"من 4 لـ 12 تصميم من شغلك، بيلفوا حوالين اللوجو في أول الصفحة. الأحسن تخلط بين الطويل (البوستر) والعريض (البريزنتيشن)."),
+      L.ringAuto!==false?null:slots),
     h("div",{class:"card"},h("h3",{},"اللوجو"),h("div",{class:"tileprev"},h("img",{src:logoUrl("img/logo.webp"),alt:"",style:"width:96px;height:96px;object-fit:contain;background:#0d3437"}),
       h("button",{class:"ib gold",type:"button",onclick:async()=>{const [f]=await pickFiles("image/*",false);if(!f)return;
         if(!await ask("هتبدّل لوجو الموقع؟ بيظهر في أول الصفحة، وفي الشريط اللي فوق، وفي آخر الصفحة، وأيقونة الموقع.","أيوه بدّله","لأ"))return;

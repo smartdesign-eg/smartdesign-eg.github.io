@@ -589,36 +589,45 @@ const watch=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)ret
 }),{rootMargin:"0px 0px -12% 0px"});  // a tall box (the order form) shows as soon as its top comes in
 all(".reveal,[data-count],[data-num]").forEach(e=>watch.observe(e));
 rise(all(".tile")); window.SD_OK=1;
+// the order set in the control panel leads everywhere: one design from each section in turn (in the sections' order), the first of each section first,
+// so a design put first in its section turns round the logo and leads the moving strip by itself
+const PRIO=(()=>{const L=IDS.filter(k=>k!=="video"&&k!=="logos").map(worksOf),out=[];for(let r=0;;r++){let any=false;for(const l of L){const w=l[r];if(w){any=true;if(!w.video)out.push(w)}}if(!any)break}return out})();
+const decoded=m=>(m.decode?m.decode():Promise.reject()).catch(()=>new Promise(r=>{if(m.complete)r();else{m.addEventListener("load",r,{once:true});m.addEventListener("error",r,{once:true})}}));
 // the cards round the logo use a small copy of the cover (they are small, so a big picture only costs the phone memory while they turn); the cover stands in if the copy is missing
 all(".o-card img").forEach(m=>{const fb=()=>{if(m.dataset.fb||!/\/orb\.webp/.test(m.src))return;m.dataset.fb=1;m.src=m.src.replace("/orb.webp","/cover.webp")};if(m.complete&&!m.naturalWidth)fb();else m.addEventListener("error",fb,{once:true})});
-{ const cards=[...all(".o-card[data-id]")], list=cards.map(c=>WORKS.find(w=>w.id===c.dataset.id)).filter(Boolean);
-  cards.forEach(c=>{const w=WORKS.find(x=>x.id===c.dataset.id);if(w)c.addEventListener("click",()=>{const m=c.querySelector("img");show(w,m.currentSrc||m.src,list);zoomFrom(m)})}) }
-// a second ring round the logo: more real designs, one from each section in turn (those not already in the first ring), turning the other way
-{ const scene=document.querySelector(".o-scene"), first=new Set([...all(".o-card[data-id]")].map(c=>c.dataset.id));
+{ const scene=document.querySelector(".o-scene"), ring1=scene&&scene.querySelector(".o-ring"), RN=10, auto=!(typeof LOOK!=="undefined"&&LOOK&&LOOK.ringAuto===false);
+  // a card round the logo opens its design; the arrows in the viewer go round both rings
+  if(scene) scene.addEventListener("click",e=>{const c=e.target.closest(".o-card[data-id]"),w=c&&WORKS.find(x=>x.id===c.dataset.id);if(!w)return;const m=c.querySelector("img");
+    show(w,m.currentSrc||m.src,[...scene.querySelectorAll(".o-card[data-id]")].map(x=>WORKS.find(y=>y.id===x.dataset.id)).filter(Boolean));zoomFrom(m)});
+  const card=(w,a)=>{const p=el("span","o-pos"),c=el("span","o-card"),m=new Image(),src=[file(w,"orb.webp")].concat(coversOf(w));p.style.setProperty("--a",a.toFixed(2)+"deg");
+    c.dataset.id=w.id;m.alt="";m.decoding="async";m.fetchPriority="low";m.onerror=()=>{src.shift();if(src[0])m.src=src[0];else m.onerror=null};m.src=src[0];c.append(m);p.append(c);
+    // each picture is decoded and its shape known before it is put in, so nothing changes size while it turns
+    return {p,done:decoded(m).then(()=>{if(m.naturalWidth)p.style.setProperty("--ar",(m.naturalWidth/m.naturalHeight).toFixed(3))})}};
+  // the first ring: the first designs in the order (the page already carries them; if the order changed since, the ring is set again)
+  let first=[...(ring1?ring1.querySelectorAll(".o-card[data-id]"):[])].map(c=>c.dataset.id);
+  const want=auto?PRIO.slice(0,RN):[];
+  if(ring1&&want.length>=4&&want.map(w=>w.id).join()!==first.join()){
+    const items=want.map((w,i)=>card(w,i*360/want.length)); first=want.map(w=>w.id);
+    Promise.all(items.map(x=>x.done)).then(()=>requestAnimationFrame(()=>ring1.replaceChildren(...items.map(x=>x.p))));
+  }
+  // the second ring, turning the other way: the next designs in the order, as many as the first ring holds
   if(scene&&document.documentElement.dataset.motion!=="none"){
-    const pref=["research","brochures","slides","cards","flyers","posters","boxes","labels","team"].filter(k=>CATS[k]), lists=pref.map(k=>worksOf(k).filter(w=>!first.has(w.id)&&!w.video));
-    const n=phone.matches?8:10, pick=[]; for(let i=0;pick.length<n&&i<8;i++) for(const l of lists){const w=l[i]; if(w&&pick.length<n) pick.push(w)}
+    const taken=new Set(first), pick=PRIO.filter(w=>!taken.has(w.id)).slice(0,auto?RN:Math.min(RN,Math.max(4,first.length)));
     if(pick.length>=4){
       const ring=el("div","o-ring o-ring2"); ring.setAttribute("aria-hidden","true");
-      const items=pick.map((w,i)=>{const p=el("span","o-pos"),c=el("span","o-card"),m=new Image(),src=[file(w,"orb.webp")].concat(coversOf(w));p.style.setProperty("--a",(i*360/pick.length+360/pick.length/2).toFixed(2)+"deg");
-        c.dataset.id=w.id;m.alt="";m.decoding="async";m.fetchPriority="low";m.onerror=()=>{src.shift();if(src[0])m.src=src[0];else m.onerror=null};m.src=src[0];c.append(m);p.append(c);
-        c.addEventListener("click",()=>{show(w,m.currentSrc||m.src,pick);zoomFrom(m)});
-        return [p,c,m]});
-      // each picture is decoded and its shape known before the ring is put in, so nothing in it changes size while it turns
-      Promise.all(items.map(([,c,m])=>(m.decode?m.decode():Promise.reject()).catch(()=>new Promise(r=>{if(m.complete)r();else{m.addEventListener("load",r,{once:true});m.addEventListener("error",r,{once:true})}})).then(()=>{if(m.naturalWidth)c.style.setProperty("--ar",(m.naturalWidth/m.naturalHeight).toFixed(3))})))
-        .then(()=>requestAnimationFrame(()=>{ring.append(...items.map(x=>x[0]));scene.insertBefore(ring,scene.querySelector(".ring"))}));
+      const items=pick.map((w,i)=>card(w,i*360/pick.length+360/pick.length/2));
+      Promise.all(items.map(x=>x.done)).then(()=>requestAnimationFrame(()=>{ring.append(...items.map(x=>x.p));scene.insertBefore(ring,scene.querySelector(".ring"))}));
     }
   }
 }
 function belt(){
   // a mixed run of covers: one from each section in turn
-  const pref=["posters","brochures","research","flyers","cards","labels","team","boxes","slides"].filter(k=>CATS[k]);
-  const lists=[...pref,...IDS.filter(k=>!pref.includes(k)&&k!=="video"&&k!=="logos")].map(k=>worksOf(k).slice());
-  const max=phone.matches?20:30, pick=[]; for(let i=0;pick.length<max&&i<20;i++) for(const l of lists){const w=l.shift(); if(w&&!w.video) pick.push(w)}
+  // the designs in the order set in the control panel; an even number, so both rows hold as many
+  const max=Math.min(phone.matches?20:30,PRIO.length), pick=PRIO.slice(0,max-max%2);
   // every cover is fetched and decoded first, off the page, while nobody is scrolling; the strip is put in only once, with each picture's size already known,
   // so nothing in it loads, decodes or changes width while it slides by (that was the stutter when scrolling down to it on phones)
   const ready=[];
-  const make=list=>list.map(w=>{const b=el("button"),m=new Image(),src=coversOf(w);b.type="button";b.setAttribute("aria-label",w[lang]);m.alt="";m.decoding="async";m.fetchPriority="low";
+  const make=list=>list.map(w=>{const b=el("button"),m=new Image(),src=[file(w,"mid.webp")].concat(coversOf(w));b.type="button";b.setAttribute("aria-label",w[lang]);m.alt="";m.decoding="async";m.fetchPriority="low";
       m.onerror=()=>{src.shift();if(src[0])m.src=src[0];else m.onerror=null};m.src=src[0];b.append(m);b.onclick=()=>{show(w,m.currentSrc,list);zoomFrom(m)};
       ready.push((m.decode?m.decode():Promise.reject()).catch(()=>new Promise(r=>{if(m.complete)r();else{m.addEventListener("load",r,{once:true});m.addEventListener("error",r,{once:true})}})).then(()=>{if(m.naturalWidth){m.width=m.naturalWidth;m.height=m.naturalHeight}}));return b});
   const a=pick.filter((_,i)=>i%2===0), b=pick.filter((_,i)=>i%2===1), A=make(a), B=make(b);
