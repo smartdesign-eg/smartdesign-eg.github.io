@@ -589,6 +589,8 @@ const watch=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)ret
 }),{rootMargin:"0px 0px -12% 0px"});  // a tall box (the order form) shows as soon as its top comes in
 all(".reveal,[data-count],[data-num]").forEach(e=>watch.observe(e));
 rise(all(".tile")); window.SD_OK=1;
+// the cards round the logo use a small copy of the cover (they are small, so a big picture only costs the phone memory while they turn); the cover stands in if the copy is missing
+all(".o-card img").forEach(m=>{const fb=()=>{if(m.dataset.fb||!/\/orb\.webp/.test(m.src))return;m.dataset.fb=1;m.src=m.src.replace("/orb.webp","/cover.webp")};if(m.complete&&!m.naturalWidth)fb();else m.addEventListener("error",fb,{once:true})});
 { const cards=[...all(".o-card[data-id]")], list=cards.map(c=>WORKS.find(w=>w.id===c.dataset.id)).filter(Boolean);
   cards.forEach(c=>{const w=WORKS.find(x=>x.id===c.dataset.id);if(w)c.addEventListener("click",()=>{const m=c.querySelector("img");show(w,m.currentSrc||m.src,list);zoomFrom(m)})}) }
 // a second ring round the logo: more real designs, one from each section in turn (those not already in the first ring), turning the other way
@@ -598,7 +600,7 @@ rise(all(".tile")); window.SD_OK=1;
     const n=phone.matches?8:10, pick=[]; for(let i=0;pick.length<n&&i<8;i++) for(const l of lists){const w=l[i]; if(w&&pick.length<n) pick.push(w)}
     if(pick.length>=4){
       const ring=el("div","o-ring o-ring2"); ring.setAttribute("aria-hidden","true");
-      const items=pick.map((w,i)=>{const p=el("span","o-pos"),c=el("span","o-card"),m=new Image(),src=coversOf(w);p.style.setProperty("--a",(i*360/pick.length+360/pick.length/2).toFixed(2)+"deg");
+      const items=pick.map((w,i)=>{const p=el("span","o-pos"),c=el("span","o-card"),m=new Image(),src=[file(w,"orb.webp")].concat(coversOf(w));p.style.setProperty("--a",(i*360/pick.length+360/pick.length/2).toFixed(2)+"deg");
         c.dataset.id=w.id;m.alt="";m.decoding="async";m.fetchPriority="low";m.onerror=()=>{src.shift();if(src[0])m.src=src[0];else m.onerror=null};m.src=src[0];c.append(m);p.append(c);
         c.addEventListener("click",()=>{show(w,m.currentSrc||m.src,pick);zoomFrom(m)});
         return [p,c,m]});
@@ -715,5 +717,53 @@ addEventListener("load",()=>{
     addEventListener("pointermove",e=>{x=e.clientX;y=e.clientY;if(!f)f=requestAnimationFrame(()=>{f=0;sp.style.transform=`translate3d(${x}px,${y}px,0)`;sp.classList.add("on")})},{passive:true});
     document.addEventListener("pointerleave",()=>sp.classList.remove("on"));
   }
+}
+
+/* ---------- v8: more to play with (each moves only position, size and fade, and runs only when touched) ---------- */
+{
+  const motion=document.documentElement.dataset.motion, html=document.documentElement;
+  // tapping the logo: it pops, sends out stars and a ring of light, and the cards round it whirl for a moment
+  const ringEl=document.querySelector(".stage .ring");
+  if(ringEl&&motion!=="none"){
+    ringEl.classList.add("tap"); let back=0;
+    ringEl.addEventListener("click",()=>{
+      const r=ringEl.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+      burst(cx,cy); setTimeout(()=>burst(cx,cy),140);
+      ringEl.classList.add("boom"); setTimeout(()=>ringEl.classList.remove("boom"),170);
+      const sh=el("i","shock"); sh.setAttribute("aria-hidden","true"); ringEl.append(sh); setTimeout(()=>sh.remove(),950);
+      const an=[...all(".o-ring,.o-ring .o-card,.o-ring2,.o-ring2 .o-card")].flatMap(x=>x.getAnimations?x.getAnimations().filter(a=>a.animationName!=="oin"):[]);
+      an.forEach(a=>a.updatePlaybackRate?a.updatePlaybackRate(9):a.playbackRate=9);
+      clearTimeout(back); back=setTimeout(()=>an.forEach(a=>a.updatePlaybackRate?a.updatePlaybackRate(1):a.playbackRate=1),900);
+    });
+  }
+  // a tap on a design (a tile, a card, a cover in the strip) sends out a few stars where the finger was
+  if(motion!=="none") addEventListener("click",e=>{const c=e.target.closest&&e.target.closest(".tile,.card,.track button,.o-card");if(c&&e.clientX) burst(e.clientX,e.clientY)});
+  // a chat in «آراء الناس» opens large when tapped, and the strip waits while it is open
+  const tr=$("says");
+  if(tr){
+    let lb=null, from=null;
+    const close=()=>{if(!lb)return;const l=lb;lb=null;l.classList.remove("on");html.classList.remove("sopen");html.style.overflow="";tr.classList.remove("hold");setTimeout(()=>l.remove(),260)};
+    tr.addEventListener("click",e=>{
+      const f=e.target.closest(".say"), m=f&&f.querySelector("img"); if(!m||!m.naturalWidth||lb) return;
+      from=m; lb=el("div","sbox"); lb.setAttribute("role","dialog"); lb.setAttribute("aria-label",m.alt);
+      const big=el("img"); big.src=m.currentSrc||m.src; big.alt=m.alt; const x=el("button","sx","×"); x.type="button"; x.setAttribute("aria-label",t("إغلاق","Close"));
+      lb.append(big,x); document.body.append(lb); tr.classList.add("hold"); html.classList.add("sopen"); html.style.overflow="hidden";
+      history.pushState({sbox:1},"");
+      requestAnimationFrame(()=>{lb.classList.add("on");
+        if(motion==="none") return; const a=from.getBoundingClientRect(), b=big.getBoundingClientRect(); if(!b.width) return;
+        big.animate([{transform:`translate(${a.left+a.width/2-(b.left+b.width/2)}px,${a.top+a.height/2-(b.top+b.height/2)}px) scale(${a.width/b.width})`},{transform:"none"}],{duration:420,easing:"cubic-bezier(.2,.85,.25,1)"})});
+      lb.addEventListener("click",()=>history.back());
+    });
+    addEventListener("popstate",close);
+    addEventListener("keydown",e=>{if(e.key==="Escape"&&lb)history.back()});
+  }
+  // a sent or copied order: a shower of gold paper from the button
+  const confetti=b=>{if(motion==="none"||!b)return;const r=b.getBoundingClientRect(),w=el("i","conf");w.setAttribute("aria-hidden","true");w.style.transform=`translate(${r.left+r.width/2}px,${r.top+r.height/2}px)`;
+    const C=["#f7dfa0","#e6b95e","#8ff0e4","#ffffff","#c48c2c","#a9b4ff"];
+    for(let i=0;i<26;i++){const p=el("b"),a=-Math.PI/2+(Math.random()-.5)*2.2,d=90+Math.random()*150;p.style.cssText=`--dx:${(Math.cos(a)*d).toFixed(0)}px;--dy:${(Math.sin(a)*d).toFixed(0)}px;--r:${(Math.random()*720-360).toFixed(0)}deg;--w:${Math.round(Math.random()*120)}ms;background:${C[i%C.length]}`;w.append(p)}
+    document.body.append(w); setTimeout(()=>w.remove(),1600)};
+  const of=$("oform");
+  if(of){of.addEventListener("submit",()=>{if($("oerr").hidden&&!$("ohint").hidden) confetti(of.querySelector('[type="submit"]'))});
+    $("ocopy").addEventListener("click",()=>setTimeout(()=>{if($("oerr").hidden&&!$("ohint").hidden) confetti($("ocopy"))},60))}
 }
 }

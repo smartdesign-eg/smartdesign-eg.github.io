@@ -440,7 +440,7 @@ const JS_TEXTS={
 
 /* ---------- small helpers ---------- */
 const IC={
-  up:'<path d="M12 19V5M5 12l7-7 7 7"/>', down:'<path d="M12 5v14M19 12l-7 7-7-7"/>', top:'<path d="M5 4h14M12 20V9M6 14l6-6 6 6"/>',
+  up:'<path d="M12 19V5M5 12l7-7 7 7"/>', down:'<path d="M12 5v14M19 12l-7 7-7-7"/>', top:'<path d="M5 4h14M12 20V9M6 14l6-6 6 6"/>', bottom:'<path d="M5 20h14M12 4v11M6 10l6 6 6-6"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', swap:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
   before:'<path d="m9 6 6 6-6 6"/>', after:'<path d="m15 6-6 6 6 6"/>', img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
@@ -649,7 +649,7 @@ function coverOf(w){const c=`img/work/${w.id}/cover.webp`;if(exists(c))return c;
 // the designs that circle the logo in the header: each one at its place on the ring, shaped like its own picture
 function floatersHtml(){
   const ids=(D.LOOK.floaters||[]).filter(id=>D.WORKS.some(w=>w.id===id)).slice(0,12), n=ids.length;
-  return ids.map((id,i)=>{const w=D.WORKS.find(x=>x.id===id), p=coverOf(w), folder=p.split("/")[2], d=flDims[id]||[480,340];
+  return ids.map((id,i)=>{const w=D.WORKS.find(x=>x.id===id), c=coverOf(w), o=c.replace(/\/cover\.webp$/,"/orb.webp"), p=o!==c&&exists(o)?o:c, folder=p.split("/")[2], d=flDims[id]||[480,340];
     return `<span class="o-pos" style="--a:${+(i*360/n).toFixed(2)}deg;--ar:${+(d[0]/d[1]).toFixed(3)}"><span class="o-card" data-id="${id}"><img src="${p}${D.VERSIONS[folder]?"?v="+D.VERSIONS[folder]:""}" width="${d[0]}" height="${d[1]}" alt="" decoding="async" fetchpriority="low"></span></span>`}).join("");
 }
 function applyHtml(t){
@@ -1061,6 +1061,8 @@ async function makeCover(w,frame){
   else if(frame) cv=coverCanvas(frame,w.cat);
   else{const r=refsOf(w)[0];if(!r||w.video)return;cv=coverCanvas(await imageAt(r.path),w.cat)}
   put(`img/work/${w.id}/cover.webp`,await enc(cv,.8)); D.VERSIONS[w.id]=Date.now();
+  // a small copy for the cards that turn round the logo on the home page (they are small, so a big picture there only costs the phone memory)
+  {const k=Math.min(1,300/Math.max(cv.width,cv.height));put(`img/work/${w.id}/orb.webp`,await enc(shrink(cv,Math.round(cv.width*k),Math.round(cv.height*k)),.82))}
   if(files.has(`img/work/${w.id}/cover.avif`)) dels.add(`img/work/${w.id}/cover.avif`);
 }
 const usedBy=(folder,except)=>D.WORKS.filter(x=>x!==except&&refsOf(x).some(r=>r.folder===folder));
@@ -1151,6 +1153,7 @@ function worksView(){
         ib("up","لفوق",()=>moveWork(w,-1),{disabled:i===0}),
         ib("down","لتحت",()=>moveWork(w,1),{disabled:i===mine.length-1}),
         ib("top","خليه الأول",()=>moveWork(w,"top"),{disabled:i===0,text:"الأول"}),
+        ib("bottom","خليه الآخر",()=>moveWork(w,"bottom"),{disabled:i===mine.length-1,text:"الآخر"}),
         ib("edit","تعديل",()=>w.parts?openTeam(w):openWork(w),{text:"تعديل"}),
         ib("del","شيل",()=>removeWork(w),{cls:"red"})));
   }));
@@ -1178,7 +1181,7 @@ function watchDecks(){
     if(tab==="works")render();watchDecks()},30000);
 }
 function moveWork(w,d){
-  const same2=D.WORKS.filter(x=>x.cat===w.cat), i=same2.indexOf(w), j=d==="top"?0:i+d;
+  const same2=D.WORKS.filter(x=>x.cat===w.cat), i=same2.indexOf(w), j=d==="top"?0:d==="bottom"?same2.length-1:i+d;
   if(j<0||j>=same2.length||i===j) return;
   const order=same2.slice(); order.splice(i,1); order.splice(j,0,w);
   const slots=D.WORKS.map((x,k)=>x.cat===w.cat?k:-1).filter(k=>k>=0); slots.forEach((k,m)=>D.WORKS[k]=order[m]);
@@ -1196,7 +1199,7 @@ async function removeWork(w){
     for(const p of [...files.keys(),...uploads.keys()]) if(p.startsWith(`img/work/${w.id}/`)) drop(p);
     if(files.has(`video/${w.id}.mp4`)||uploads.has(`video/${w.id}.mp4`)) drop(`video/${w.id}.mp4`);
     delete D.VERSIONS[w.id];
-  }else for(const p of [`img/work/${w.id}/cover.webp`,`img/work/${w.id}/cover.avif`]) if(files.has(p)||uploads.has(p)) drop(p);
+  }else for(const p of [`img/work/${w.id}/cover.webp`,`img/work/${w.id}/cover.avif`,`img/work/${w.id}/orb.webp`]) if(files.has(p)||uploads.has(p)) drop(p);
   if((D.LOOK.floaters||[]).includes(w.id)){D.LOOK.floaters=D.LOOK.floaters.filter(x=>x!==w.id);dirty.floaters=true}
   log.delete("new:"+w.id); log.delete("edit:"+w.id); change("del:"+w.id,"اتشال: "+(w.ar||w.en)); render(); toast("اتشال. دوس «نشر» تحت عشان يتشال من الموقع.");
 }
