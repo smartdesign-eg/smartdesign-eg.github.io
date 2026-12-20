@@ -608,7 +608,11 @@ all(".o-card img").forEach(m=>{const fb=()=>{if(m.dataset.fb||!/\/orb\.webp/.tes
   const want=auto?PRIO.slice(0,RN):[];
   if(ring1&&want.length>=4&&want.map(w=>w.id).join()!==first.join()){
     const items=want.map((w,i)=>card(w,i*360/want.length)); first=want.map(w=>w.id);
-    Promise.all(items.map(x=>x.done)).then(()=>requestAnimationFrame(()=>ring1.replaceChildren(...items.map(x=>x.p))));
+    // a whole new ring takes its place, its cards set at the same point of the turn as the ring, so they always face the screen
+    Promise.all(items.map(x=>x.done)).then(()=>requestAnimationFrame(()=>{const nr=el("div","o-ring");nr.setAttribute("aria-hidden","true");
+      const a=ring1.getAnimations?ring1.getAnimations().find(x=>/^orA/.test(x.animationName)):null, d=a&&a.currentTime?(-a.currentTime).toFixed(0)+"ms":"";
+      if(d){nr.style.animationDelay=d;items.forEach(x=>x.p.firstChild.style.animationDelay=d)}
+      nr.append(...items.map(x=>x.p));ring1.replaceWith(nr)}));
   }
   // the second ring, turning the other way: the next designs in the order, as many as the first ring holds
   if(scene&&document.documentElement.dataset.motion!=="none"){
@@ -733,16 +737,33 @@ addEventListener("load",()=>{
   const motion=document.documentElement.dataset.motion, html=document.documentElement;
   // tapping the logo: it pops, sends out stars and a ring of light, and the cards round it whirl for a moment
   const ringEl=document.querySelector(".stage .ring");
+  // the rings turn faster for a moment: each ring and its own cards are moved together, by the same time, on every frame,
+  // so the cards never drift from their ring and always face the screen (v1, v2: extra speed of the inner and outer ring, easing off over ms)
+  const rings=()=>[...all(".o-scene .o-ring")].map(r=>{const a=r.getAnimations?r.getAnimations().find(x=>/^orA/.test(x.animationName)):null;
+    return a&&{a,two:r.classList.contains("o-ring2"),cards:[...r.querySelectorAll(".o-card")].map(c=>c.getAnimations().find(x=>/^orB/.test(x.animationName))).filter(Boolean)}}).filter(Boolean);
+  let spinF=0;
+  const spin=(v1,v2,ms)=>{if(!document.getAnimations)return;cancelAnimationFrame(spinF);const R=rings(),t0=performance.now();let last=t0;
+    const step=t=>{const k=Math.max(0,1-(t-t0)/ms),dt=Math.min(50,t-last);last=t;
+      R.forEach(r=>{const v=(r.two?v2:v1)*k*k,d=r.a.effect.getComputedTiming().duration;let c=(r.a.currentTime||0)+dt*v;if(c<d)c+=d*20;r.a.currentTime=c;r.cards.forEach(b=>b.currentTime=c)});
+      if(k>0)spinF=requestAnimationFrame(step)};
+    spinF=requestAnimationFrame(step)};
+  // a sideways swipe on the designs round the logo flings them the way the finger went
+  const stage=document.querySelector(".stage");
+  if(stage&&motion!=="none"){let x0=0,y0=0,t0=0,on=false,flung=false;
+    stage.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY;t0=performance.now();on=true;flung=false},{passive:true});
+    stage.addEventListener("pointercancel",()=>on=false,{passive:true});
+    stage.addEventListener("pointerup",e=>{if(!on)return;on=false;const dx=e.clientX-x0,dy=e.clientY-y0;if(Math.abs(dx)<36||Math.abs(dx)<Math.abs(dy)*1.3)return;
+      const vx=dx/Math.max(80,performance.now()-t0),v=Math.max(-22,Math.min(22,vx*14));flung=true;spin(-v,v,1500)},{passive:true});
+    // a swipe does not open the design it started on
+    stage.addEventListener("click",e=>{if(flung){flung=false;e.stopPropagation();e.preventDefault()}},true)}
   if(ringEl&&motion!=="none"){
-    ringEl.classList.add("tap"); let back=0;
+    ringEl.classList.add("tap");
     ringEl.addEventListener("click",()=>{
       const r=ringEl.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
       burst(cx,cy); setTimeout(()=>burst(cx,cy),140);
       ringEl.classList.add("boom"); setTimeout(()=>ringEl.classList.remove("boom"),170);
       const sh=el("i","shock"); sh.setAttribute("aria-hidden","true"); ringEl.append(sh); setTimeout(()=>sh.remove(),950);
-      const an=[...all(".o-ring,.o-ring .o-card,.o-ring2,.o-ring2 .o-card")].flatMap(x=>x.getAnimations?x.getAnimations().filter(a=>a.animationName!=="oin"):[]);
-      an.forEach(a=>a.updatePlaybackRate?a.updatePlaybackRate(9):a.playbackRate=9);
-      clearTimeout(back); back=setTimeout(()=>an.forEach(a=>a.updatePlaybackRate?a.updatePlaybackRate(1):a.playbackRate=1),900);
+      spin(8,8,1100);
     });
   }
   // a tap on a design (a tile, a card, a cover in the strip) sends out a few stars where the finger was

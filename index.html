@@ -28,7 +28,7 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <script src="content.js?v=1219177003" defer></script>
-<script src="site.js?v=1220160000" defer></script>
+<script src="site.js?v=1220210000" defer></script>
 <script>if(/[?&]perf/.test(location.search)){var E=window.__err=[];addEventListener("error",function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?"load "+(t.currentSrc||t.src||t.href):"js "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno)},true);addEventListener("unhandledrejection",function(e){E.push("promise "+(e.reason&&e.reason.message||e.reason))});var p=document.createElement("script");p.src="perf.js?v=5";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
@@ -954,6 +954,11 @@ html.sopen .rails,html.sopen .spot{display:none}
 .conf b{position:absolute;left:-4px;top:-6px;width:8px;height:12px;border-radius:2px;animation:conf 1.4s cubic-bezier(.15,.75,.35,1) var(--w,0ms) both}
 .conf b:nth-child(3n){width:7px;height:7px;border-radius:50%}
 @keyframes conf{0%{transform:translate(0,0) rotate(0) scale(.4);opacity:1}55%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 140px)) rotate(var(--r)) scale(1);opacity:0}}
+
+/* v9: the cards round the logo always face the screen: a ring and its cards stop and start together */
+.off .o-ring.o-ring2,.off .o-ring2 .o-card{animation:none}
+.stage{touch-action:pan-y}
+@media(hover:hover) and (pointer:fine){.o-ring:has(.o-card:hover),.o-ring:has(.o-card:hover) .o-card{animation-play-state:paused}}
 </style>
 </head>
 <body>
