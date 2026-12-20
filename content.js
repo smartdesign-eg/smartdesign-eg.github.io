@@ -1,4 +1,4 @@
-// آخر نشر من لوحة التحكم: 2026-12-19T18:40:12.416Z
+// آخر نشر من لوحة التحكم: 2026-12-20T15:51:13.234Z
 /* ============================================================
    ده الملف الوحيد اللي بتعدل فيه
    ============================================================ */
@@ -158,15 +158,15 @@ const WORKS = [
   { id: "mulberry", cat: "slides", pages: 18, ar: "Mulberry Leaf", en: "Mulberry Leaf" },
   { id: "green-damietta", cat: "slides", pages: 17, ar: "دمياط الخضراء", en: "Green Damietta" },
   { id: "eucalyptus", cat: "slides", pages: 17, ar: "Eucalyptus Leaf", en: "Eucalyptus Leaf" },
+  { id: "lidocaine-procaine", cat: "slides", pages: 15, ar: "Lidocaine and Procaine", en: "Lidocaine and Procaine" },
   { id: "cefotaxime", cat: "slides", pages: 14, ar: "Cefotaxime", en: "Cefotaxime" },
   { id: "constipation-drugs", cat: "slides", pages: 23, ar: "Constipation Drugs", en: "Constipation Drugs" },
-  { id: "lidocaine-procaine", cat: "slides", pages: 15, ar: "Lidocaine and Procaine", en: "Lidocaine and Procaine" },
+  { id: "organic-farming", cat: "slides", pages: 8, ar: "الزراعة العضوية", en: "Organic Farming" },
   { id: "fatty-liver", cat: "slides", pages: 15, ar: "Fatty Liver", en: "Fatty Liver" },
   { id: "rushton-turbine", cat: "slides", pages: 20, ar: "Rushton Turbine", en: "Rushton Turbine" },
   { id: "vaccines", cat: "slides", pages: 9, ar: "Vaccines and Immunization", en: "Vaccines and Immunization" },
   { id: "ceftriaxone-sodium", cat: "slides", pages: 8, ar: "Ceftriaxone Sodium", en: "Ceftriaxone Sodium" },
   { id: "cefiderocol", cat: "slides", pages: 8, ar: "Cefiderocol", en: "Cefiderocol" },
-  { id: "organic-farming", cat: "slides", pages: 8, ar: "الزراعة العضوية", en: "Organic Farming" },
   { id: "sahha", cat: "slides", pages: 13, ar: "Sahha", en: "Sahha", arNote: "عرض للمستثمرين، 13 شريحة", enNote: "Investor pitch, 13 slides" },
   { id: "hypertension", cat: "slides", pages: 10, ar: "Hypertension", en: "Hypertension" },
   { id: "pre-operative", cat: "slides", pages: 19, ar: "Pre-operative Health Assessment", en: "Pre-operative Health Assessment" },
