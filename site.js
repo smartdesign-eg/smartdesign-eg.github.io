@@ -101,9 +101,11 @@ function section(k){
     sh.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
     sh.append(el("span","",T("sec.share","ابعت لينك القسم","Share this section")));
     sh.onclick=()=>shareLink(u,t(ar,en)+" | Smart Design",sh.lastChild);
-    name.append(sh) }
+    name.sh=sh }
   // ordering goes through the order form, with this section already picked
-  const ob=link("btn gold",t(oar,oen),o); ob.dataset.pick=k; ob.prepend(fx()); tw.append(badge(k),name,ob); top.append(tw);
+  const ob=link("btn gold",t(oar,oen),o); ob.dataset.pick=k; ob.prepend(fx());
+  // the order button, with the section's link small right under it
+  const acts=el("div","sacts"); acts.append(ob); if(name.sh){name.sh.classList.add("sm");acts.append(name.sh)} tw.append(badge(k),name,acts); top.append(tw);
   const g=el("div","grid "+k); g.style.setProperty("--n",cols);
   if(mine.length>=10) top.append(finder(g,t(ar,en)));
   g.append(...mine.map((w,i)=>card(w,u,i,cols*(cols>2?1:2),mine)));
