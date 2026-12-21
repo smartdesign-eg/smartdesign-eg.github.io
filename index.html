@@ -8,6 +8,8 @@
 <meta property="og:title" content="Smart Design">
 <meta property="og:description" content="المطلوب عليك، والتصميم علينا. بريزنتيشن وبوسترات وأبحاث وفلايرات وبروشورات وكروت وعلب أدوية ولوجوهات، شوف الشغل واطلب على واتساب.">
 <meta property="og:image" content="https://smartdesign-eg.github.io/img/share.jpg?v=1797699591612">
+<meta property="og:image:secure_url" content="https://smartdesign-eg.github.io/img/share.jpg?v=1797699591612">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Smart Design: المطلوب عليك، والتصميم علينا">
@@ -28,7 +30,7 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <script src="content.js?v=1219177003" defer></script>
-<script src="site.js?v=1220220000" defer></script>
+<script src="site.js?v=1221160000" defer></script>
 <script>if(/[?&]perf/.test(location.search)){var E=window.__err=[];addEventListener("error",function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?"load "+(t.currentSrc||t.src||t.href):"js "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno)},true);addEventListener("unhandledrejection",function(e){E.push("promise "+(e.reason&&e.reason.message||e.reason))});var p=document.createElement("script");p.src="perf.js?v=5";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
@@ -865,6 +867,19 @@ html{scrollbar-color:#2f6b70 #041316}
 .find input::placeholder{color:var(--fa)}
 .grid .gone{display:none!important}
 .grid .none{grid-column:1/-1;margin:4px 0 8px;padding:28px 16px;border:1px dashed var(--ln2);border-radius:16px;text-align:center;color:var(--mu);line-height:1.7}
+/* «من شغلنا»: a search by name and a row of types; while either is on, the matching designs show in place of the two moving strips */
+.wfind{display:grid;gap:12px;padding-top:24px}
+.wfind .findrow{width:min(560px,100%);padding-bottom:0}
+.wchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none;justify-content:safe center;-webkit-mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 14px),#0000);mask:linear-gradient(90deg,#0000,#000 14px calc(100% - 14px),#0000)}
+.wchips::-webkit-scrollbar{display:none}
+.wchips .ochip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 14px;font-size:14px}
+.wchips .ochip svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.wchips .ochip i{font-style:normal;font-size:12px;color:var(--fa)}
+.wfound{padding-top:6px}
+.wfound[hidden],.reel.finding .belt{display:none}
+.wsum{margin:0;text-align:center;color:var(--mu);font-size:14px}
+.sshare{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:40px;padding:4px 14px;border:1px solid var(--ln2);border-radius:999px;background:#ffffff08;color:var(--tx);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.sshare svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #share.done{color:var(--t1);background:linear-gradient(var(--sf2),var(--sf2)) padding-box,var(--edge-hi) border-box}
 html[dir=ltr] #share svg{transform:none}
 /* ================= v6: more light and more play, all drawn on the graphics side (only position and fade change, nothing is repainted each frame) ================= */
@@ -1000,6 +1015,7 @@ html.sopen .rails,html.sopen .spot{display:none}
 
 
   <section class="reel" aria-labelledby="reel-t"><div class="wrap reveal"><span class="eyebrow" aria-hidden="true">PORTFOLIO</span><h2 data-k="reel.title" id="reel-t" data-ar="من شغلنا" data-en="From our work">من شغلنا</h2><i class="hl" aria-hidden="true"></i><p data-k="reel.text" data-ar="دوس على أي تصميم وافتحه." data-en="Tap any design to open it.">دوس على أي تصميم وافتحه.</p></div>
+    <div class="wrap wfind" id="wfind"></div>
     <div class="belt"><div class="track" id="track"></div></div>
     <div class="belt rev"><div class="track" id="track2"></div></div>
   </section>

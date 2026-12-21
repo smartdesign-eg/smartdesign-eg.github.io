@@ -96,6 +96,12 @@ function section(k){
   const c=CATS[k], [ar,en,oar,oen,u,big,small]=c, cols=phone.matches?small:big, mine=worksOf(k), o="#order";
   const top=el("div","top"), tw=el("div","wrap"), name=el("div");
   name.append(link("back",T("sec.back","كل الأقسام","All sections"),"#"),el("h1","",t(ar,en)),el("p","",count(mine.length)+(k==="team"?T("sec.team","، كل قطع المشروع مع بعض",", every piece of the project together"):"")));
+  // the section's own link: sent on WhatsApp it shows this section's work (the small page at /<section>/ carries the picture and opens this section)
+  { const sh=el("button","sshare"), u="https://smartdesign-eg.github.io/"+k+"/"; sh.type="button";
+    sh.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+    sh.append(el("span","",T("sec.share","ابعت لينك القسم","Share this section")));
+    sh.onclick=async()=>{const lab=sh.lastChild;try{if(navigator.share){await navigator.share({title:t(ar,en)+" | Smart Design",url:u});return}await navigator.clipboard.writeText(u);lab.textContent=T("sec.copied","اتنسخ اللينك","Link copied");setTimeout(()=>lab.textContent=T("sec.share","ابعت لينك القسم","Share this section"),2200)}catch(e){}};
+    name.append(sh) }
   // ordering goes through the order form, with this section already picked
   const ob=link("btn gold",t(oar,oen),o); ob.dataset.pick=k; ob.prepend(fx()); tw.append(badge(k),name,ob); top.append(tw);
   const g=el("div","grid "+k); g.style.setProperty("--n",cols);
@@ -124,6 +130,36 @@ function finder(g,name){
   };
   q.onkeydown=e=>{if(e.key==="Enter")q.blur()};
   f.append(q); const row=el("div","findrow"); row.append(f); return row;
+}
+
+/* ---------- «من شغلنا»: find a design by name, or by type ---------- */
+// the moving strips stay as they are; while a word or a type is picked, the designs that match show in their place
+const wf={q:"",k:""};
+function wfind(){
+  const box=$("wfind"); if(!box) return; const reel=box.closest(".reel");
+  const g=el("div","grid wfound"), sum=el("p","wsum"), chips=el("div","wchips"), none=el("p","none",T("sec.none","مفيش تصميم بالاسم ده. جرّب كلمة تانية، أو اطلبه وإحنا نصممه.","No design by that name yet. Try another word, or order it and we'll design it."));
+  g.hidden=true; sum.hidden=true; sum.setAttribute("aria-live","polite"); chips.setAttribute("role","group"); chips.setAttribute("aria-label",T("find.types","نوع التصميم","Design type"));
+  const row=finder(el("div"),t("كل الشغل","all our work")), q=row.querySelector("input"); q.oninput=null; q.value=wf.q;
+  q.placeholder=T("find.ph","دوّر على تصميم بالاسم…","Find a design by name…"); q.setAttribute("aria-label",q.placeholder);
+  const chip=(k,label)=>{const b=el("button","ochip");b.type="button";b.dataset.k=k;b.setAttribute("aria-pressed",String(wf.k===k));
+    if(k&&ICON[k])b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';b.append(el("span","",label));
+    if(k)b.append(el("i","",String(worksOf(k).length)));return b};
+  chips.append(chip("",T("find.all","الكل","All")),...IDS.map(k=>chip(k,t(CATS[k][0],CATS[k][1]))));
+  const draw=()=>{
+    const w=norm(wf.q), on=!!(w||wf.k);
+    chips.querySelectorAll(".ochip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===wf.k)));
+    reel.classList.toggle("finding",on); g.hidden=!on; sum.hidden=!on;
+    if(!on){g.replaceChildren();return}
+    const list=WORKS.filter(x=>CATS[x.cat]&&(!wf.k||x.cat===wf.k)&&(!w||norm([x.ar,x.en,x.arNote,x.enNote,x.id,CATS[x.cat][0],CATS[x.cat][1]].join(" ")).includes(w)));
+    const cols=phone.matches?2:4; g.style.setProperty("--n",cols);
+    g.replaceChildren(...list.map((x,i)=>card(x,CATS[x.cat][4],i,cols,list)));
+    if(!list.length) g.append(none);
+    sum.textContent=list.length?count(list.length):"";
+    rise(g.querySelectorAll(".card"));
+  };
+  let tm=0; q.addEventListener("input",()=>{wf.q=q.value;clearTimeout(tm);tm=setTimeout(draw,160)});
+  chips.addEventListener("click",e=>{const b=e.target.closest(".ochip");if(!b)return;wf.k=wf.k===b.dataset.k?"":b.dataset.k;draw()});
+  box.replaceChildren(row,chips,sum,g); draw();
 }
 
 /* ---------- a project: pages load while scrolling and leave memory once far away ---------- */
@@ -503,7 +539,7 @@ function paint(first){
     b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';b.append(el("span","",tt(CHIP[k])));return b}));
   details(false); whenChips(); studentChips();
   all("[data-ph-ar]").forEach(e=>e.placeholder=e.dataset[lang==="ar"?"phAr":"phEn"]);
-  words();
+  words(); wfind();
   $("sheet-g").replaceChildren(...IDS.map((k,i)=>{const a=link("","","#"+k),m=new Image();m.alt="";m.width=600;m.height=420;m.decoding="async";m.dataset.src=`img/home/${k}.webp`+ver("home/"+k);
     a.style.setProperty("--i",i);a.classList.toggle("on",k===now);a.append(m,badge(k),el("b","",t(CATS[k][0],CATS[k][1])),el("small","",count(worksOf(k).length)));return a}));
   if(!sheet.hidden) sheet.querySelectorAll("img[data-src]").forEach(m=>{m.src=m.dataset.src;m.removeAttribute("data-src")});
