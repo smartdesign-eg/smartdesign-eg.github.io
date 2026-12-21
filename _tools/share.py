@@ -1,10 +1,12 @@
-"""Link pictures for each section (img/share/<section>.jpg, 1200x630) and the small pages that carry them
-(<section>/index.html), so a section's link sent on WhatsApp or Facebook shows that section's own work.
-Run from the site folder: python3 _tools/share.py   (needs Pillow with raqm, and node to read content.js)"""
-import json, os, subprocess, sys, html
+"""Link pictures and the small pages that carry them, so a link sent on WhatsApp or Facebook shows the work itself:
+- each section: img/share/<section>.jpg (1200x630) and <section>/index.html, which opens /#<section>
+- each design:  img/share/d/<id>.jpg (800x420) and d/<id>/index.html, which opens /#<section>/<id>
+Run from the site folder: python3 _tools/share.py [site folder] [--designs]   (--designs: only the designs' pages, as the
+automatic publish does; the sections' pictures carry Arabic names, which need Pillow with raqm, so they are made by hand)"""
+import json, os, subprocess, sys, html, hashlib, shutil
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ROOT = os.path.abspath(next((a for a in sys.argv[1:] if not a.startswith("--")), os.path.join(os.path.dirname(__file__), "..")))
 SITE = "https://smartdesign-eg.github.io/"
 W, H = 1200, 630
 
@@ -78,6 +80,50 @@ def make(sec, works):
     d.text((cx, 572), "smartdesign-eg.github.io", font=font("alexandria", 24, 400), fill=(130, 165, 160), anchor="mm")
     return bg.convert("RGB")
 
+def make_design(w):
+    """the design's cover on the left, the logo and the name on the right; nothing here needs Arabic shaping"""
+    DW, DH = 800, 420
+    bg = Image.new("RGB", (DW, DH), (6, 27, 30)); d = ImageDraw.Draw(bg)
+    for y in range(DH):
+        t = 1 - abs(y / DH - .45) * 2; d.line([(0, y), (DW, y)], fill=(int(6 + 4 * t), int(27 + 18 * t), int(30 + 16 * t)))
+    glow = Image.new("RGBA", (DW, DH), (0, 0, 0, 0)); g = ImageDraw.Draw(glow)
+    g.ellipse((500, 20, 800, 320), fill=(230, 185, 94, 55)); g.ellipse((-100, 120, 380, 520), fill=(63, 188, 176, 45))
+    bg = Image.alpha_composite(bg.convert("RGBA"), glow.filter(ImageFilter.GaussianBlur(60)))
+    im = cover(w)
+    if im:
+        c = card(im, 340, -3 if im.width < im.height else 0, 430)
+        bg.alpha_composite(c, (max(0, 250 - c.width // 2), (DH - c.height) // 2))
+    logo = Image.open(os.path.join(ROOT, "img", "logo.webp")).convert("RGBA").resize((120, 120), Image.LANCZOS)
+    cx = 650; bg.alpha_composite(logo, (cx - 60, 60))
+    d = ImageDraw.Draw(bg)
+    lf = ImageFont.truetype(os.path.join(ROOT, "_tools", "fonts", "Lora-Variable.ttf"), 30)
+    try: lf.set_variation_by_axes([700])
+    except Exception: pass
+    d.text((cx, 214), "Smart Design", font=lf, fill=(236, 244, 242), anchor="mm")
+    d.line((cx - 70, 240, cx + 70, 240), fill=(230, 185, 94), width=2)
+    name = str(w.get("en") or "")
+    if name and all(ord(ch) < 0x250 for ch in name):  # a Latin name: set it under the logo, cut to two lines
+        f = ImageFont.truetype(os.path.join(ROOT, "_tools", "fonts", "Montserrat[wght].ttf"), 22)
+        try: f.set_variation_by_axes([600])
+        except Exception: pass
+        words, lines, cur = name.split(), [], ""
+        for x in words:
+            t = (cur + " " + x).strip()
+            if d.textlength(t, font=f) <= 260: cur = t
+            else:
+                if cur: lines.append(cur)
+                cur = x
+        if cur: lines.append(cur)
+        if len(lines) > 2: lines = lines[:2]; lines[1] = lines[1][:24].rstrip() + "…"
+        for i, l in enumerate(lines): d.text((cx, 276 + i * 30), l, font=f, fill=(242, 205, 128), anchor="mm")
+    d.text((cx, 380), "smartdesign-eg.github.io", font=ImageFont.truetype(os.path.join(ROOT, "_tools", "fonts", "Montserrat[wght].ttf"), 16), fill=(130, 165, 160), anchor="mm")
+    return bg.convert("RGB")
+
+def save_jpg(im, path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    im.save(path, quality=82, optimize=True, progressive=True)
+    return hashlib.sha1(open(path, "rb").read()).hexdigest()[:10]  # the page's ?v= follows the picture itself, so an unchanged picture changes nothing
+
 PAGE = """<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -89,8 +135,8 @@ PAGE = """<!doctype html>
 <meta property="og:image" content="{img}">
 <meta property="og:image:secure_url" content="{img}">
 <meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="{w}">
+<meta property="og:image:height" content="{h}">
 <meta property="og:image:alt" content="{title}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Smart Design">
@@ -111,21 +157,40 @@ PAGE = """<!doctype html>
 def main():
     D = content()
     secs = [s for s in D["SECTIONS"] if s.get("id") and not s.get("hidden")]
-    os.makedirs(os.path.join(ROOT, "img", "share"), exist_ok=True)
+    names = {s["id"]: s for s in secs}
     made = []
-    for s in secs:
-        k = s["id"]; works = [w for w in D["WORKS"] if w.get("cat") == k and not w.get("wait")]
-        if not works: continue
-        make(s, works).save(os.path.join(ROOT, "img", "share", k + ".jpg"), quality=84, optimize=True, progressive=True)
-        n = len(works)
-        desc = (s.get("descAr") or "") + (" · " if s.get("descAr") else "") + f"{n} من شغلنا في {s['ar']}. شوفه واطلب تصميمك على واتساب."
-        v = str(int(os.path.getmtime(os.path.join(ROOT, "img", "share", k + ".jpg"))))
-        page = PAGE.format(title=html.escape(f"{s['ar']} | Smart Design"), desc=html.escape(desc), img=f"{SITE}img/share/{k}.jpg?v={v}",
-                           url=f"{SITE}{k}/", to=f"{SITE}#{k}")
-        os.makedirs(os.path.join(ROOT, k), exist_ok=True)
-        open(os.path.join(ROOT, k, "index.html"), "w", encoding="utf8").write(page)
-        made.append(k)
-    print(" ".join(made))
+    if "--designs" not in sys.argv:
+        for s in secs:
+            k = s["id"]; works = [w for w in D["WORKS"] if w.get("cat") == k and not w.get("wait")]
+            if not works: continue
+            v = save_jpg(make(s, works), os.path.join(ROOT, "img", "share", k + ".jpg"))
+            n = len(works)
+            desc = (s.get("descAr") or "") + (" · " if s.get("descAr") else "") + f"{n} من شغلنا في {s['ar']}. شوفه واطلب تصميمك على واتساب."
+            page = PAGE.format(title=html.escape(f"{s['ar']} | Smart Design"), desc=html.escape(desc), img=f"{SITE}img/share/{k}.jpg?v={v}", w=1200, h=630,
+                               url=f"{SITE}{k}/", to=f"{SITE}#{k}")
+            os.makedirs(os.path.join(ROOT, k), exist_ok=True)
+            open(os.path.join(ROOT, k, "index.html"), "w", encoding="utf8").write(page)
+            made.append(k)
+    # one page for each design
+    keep = set()
+    for w in D["WORKS"]:
+        if w.get("wait") or w.get("cat") not in names or not w.get("id"): continue
+        i = w["id"]; keep.add(i); s = names[w["cat"]]
+        v = save_jpg(make_design(w), os.path.join(ROOT, "img", "share", "d", i + ".jpg"))
+        nm = w.get("ar") or w.get("en") or i
+        desc = f"{s['ar']} من شغل Smart Design" + (f" · {w['arNote']}" if w.get("arNote") else "") + ". شوفه واطلب زيه على واتساب."
+        page = PAGE.format(title=html.escape(f"{nm} | Smart Design"), desc=html.escape(desc), img=f"{SITE}img/share/d/{i}.jpg?v={v}", w=800, h=420,
+                           url=f"{SITE}d/{i}/", to=f"{SITE}#{w['cat']}/{i}")
+        os.makedirs(os.path.join(ROOT, "d", i), exist_ok=True)
+        open(os.path.join(ROOT, "d", i, "index.html"), "w", encoding="utf8").write(page)
+    # a design taken off the site loses its page and picture too
+    for base, ext in ((os.path.join(ROOT, "d"), ""), (os.path.join(ROOT, "img", "share", "d"), ".jpg")):
+        for f in os.listdir(base) if os.path.isdir(base) else []:
+            i = f[:-len(ext)] if ext and f.endswith(ext) else f
+            if i not in keep:
+                p = os.path.join(base, f)
+                shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+    print(" ".join(made), "| designs:", len(keep))
 
 if __name__ == "__main__":
     main()

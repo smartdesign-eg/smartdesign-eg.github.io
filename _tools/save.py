@@ -50,7 +50,9 @@ for attempt in range(1, 9):
         if r.returncode: sys.exit(r.stderr)
     if A.pictures:
         subprocess.run([sys.executable, os.path.join(TOOLS, 'pictures.py'), SITE], check=True)
-    git('add', '-A', '--', 'img', 'video', 'content.js', 'index.html', '_tools/state.json')
+        # each design's own link page and its picture (a failure here never stops the publish)
+        subprocess.run([sys.executable, os.path.join(TOOLS, 'share.py'), SITE, '--designs'], check=False)
+    git('add', '-A', '--', 'img', 'video', 'content.js', 'index.html', '_tools/state.json', 'd')
     if git('diff', '--cached', '--quiet', check=False).returncode == 0:
         print('nothing changed'); sys.exit(0)
     git('commit', '-q', '-m', A.msg)

@@ -100,7 +100,7 @@ function section(k){
   { const sh=el("button","sshare"), u="https://smartdesign-eg.github.io/"+k+"/"; sh.type="button";
     sh.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
     sh.append(el("span","",T("sec.share","ابعت لينك القسم","Share this section")));
-    sh.onclick=async()=>{const lab=sh.lastChild;try{if(navigator.share){await navigator.share({title:t(ar,en)+" | Smart Design",url:u});return}await navigator.clipboard.writeText(u);lab.textContent=T("sec.copied","اتنسخ اللينك","Link copied");setTimeout(()=>lab.textContent=T("sec.share","ابعت لينك القسم","Share this section"),2200)}catch(e){}};
+    sh.onclick=()=>shareLink(u,t(ar,en)+" | Smart Design",sh.lastChild);
     name.append(sh) }
   // ordering goes through the order form, with this section already picked
   const ob=link("btn gold",t(oar,oen),o); ob.dataset.pick=k; ob.prepend(fx()); tw.append(badge(k),name,ob); top.append(tw);
@@ -155,6 +155,10 @@ function wfind(){
     g.replaceChildren(...list.map((x,i)=>card(x,CATS[x.cat][4],i,cols,list)));
     if(!list.length) g.append(none);
     sum.textContent=list.length?count(list.length):"";
+    if(wf.k&&!w){ const sb=el("button","sshare"); sb.type="button";
+      sb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+      sb.append(el("span","",T("sec.share","ابعت لينك القسم","Share this section"))); sb.onclick=()=>shareLink(sectionLink(wf.k),t(CATS[wf.k][0],CATS[wf.k][1])+" | Smart Design",sb.lastChild);
+      sum.append(document.createElement("br"),sb) }
     rise(g.querySelectorAll(".card"));
   };
   let tm=0; q.addEventListener("input",()=>{wf.q=q.value;clearTimeout(tm);tm=setTimeout(draw,160)});
@@ -222,12 +226,19 @@ function zoomFrom(img){
 }
 function step(d){ if(!ring||ring.length<2||at<0) return; const n=ring[(at+d+ring.length)%ring.length]; show(n,coversOf(n)[0],null,d) }
 $("prev").onclick=()=>step(-1); $("next").onclick=()=>step(1);
+// a design's link is its own small page (/d/<id>/): sent on WhatsApp it shows that design's picture, and it opens the design here
+const SITE_URL="https://smartdesign-eg.github.io/";
+const designLink=w=>SITE_URL+"d/"+encodeURIComponent(w.id)+"/", sectionLink=k=>SITE_URL+k+"/";
+// share a link: the phone's share sheet where there is one (it has «copy» too), otherwise the link is copied
+async function shareLink(url,title,label,said){
+  try{ if(navigator.share){ await navigator.share({title,url}); return } }catch(e){ if(e&&e.name==="AbortError") return }
+  try{ await navigator.clipboard.writeText(url); if(label){const was=label.textContent;label.textContent=said||T("sec.copied","اتنسخ اللينك","Link copied");setTimeout(()=>label.textContent=was,2200)} }
+  catch(e){ prompt(T("view.link","اللينك:","The link:"),url) }
+}
+{ const b=$("share"); if(b&&!b.querySelector("span")){b.classList.add("lab");b.append(el("span","",T("view.share","ابعت لينكه","Share link")))} }
 $("share").onclick=()=>{
   const w=WORKS.find(x=>x.id===box.dataset.id); if(!w) return;
-  const url=location.origin+location.pathname+"#"+w.cat+"/"+w.id, title=w[lang]+" | Smart Design";
-  if(navigator.share) navigator.share({title,url}).catch(()=>{});
-  else if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(()=>{const b=$("share");b.classList.add("done");b.title=T("view.copied","اتنسخ اللينك","Link copied");setTimeout(()=>b.classList.remove("done"),1600)},()=>prompt(T("view.link","لينك التصميم:","The design's link:"),url));
-  else prompt(T("view.link","لينك التصميم:","The design's link:"),url);
+  return shareLink(designLink(w),w[lang]+" | Smart Design",$("share").querySelector("span"));
 };
 addEventListener("keydown",e=>{
   if(box.open&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!e.altKey){ e.preventDefault(); step((e.key==="ArrowLeft")===(lang==="ar")?1:-1) }
@@ -539,7 +550,7 @@ function paint(first){
     b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';b.append(el("span","",tt(CHIP[k])));return b}));
   details(false); whenChips(); studentChips();
   all("[data-ph-ar]").forEach(e=>e.placeholder=e.dataset[lang==="ar"?"phAr":"phEn"]);
-  words(); wfind();
+  words(); wfind(); { const sp=$("share")&&$("share").querySelector("span"); if(sp) sp.textContent=T("view.share","ابعت لينكه","Share link") }
   $("sheet-g").replaceChildren(...IDS.map((k,i)=>{const a=link("","","#"+k),m=new Image();m.alt="";m.width=600;m.height=420;m.decoding="async";m.dataset.src=`img/home/${k}.webp`+ver("home/"+k);
     a.style.setProperty("--i",i);a.classList.toggle("on",k===now);a.append(m,badge(k),el("b","",t(CATS[k][0],CATS[k][1])),el("small","",count(worksOf(k).length)));return a}));
   if(!sheet.hidden) sheet.querySelectorAll("img[data-src]").forEach(m=>{m.src=m.dataset.src;m.removeAttribute("data-src")});

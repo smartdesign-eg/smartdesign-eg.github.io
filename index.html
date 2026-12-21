@@ -30,7 +30,7 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <script src="content.js?v=1219177003" defer></script>
-<script src="site.js?v=1221160000" defer></script>
+<script src="site.js?v=1221200000" defer></script>
 <script>if(/[?&]perf/.test(location.search)){var E=window.__err=[];addEventListener("error",function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?"load "+(t.currentSrc||t.src||t.href):"js "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno)},true);addEventListener("unhandledrejection",function(e){E.push("promise "+(e.reason&&e.reason.message||e.reason))});var p=document.createElement("script");p.src="perf.js?v=5";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
@@ -476,6 +476,8 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);animation:fadein
 .bar .ic{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:1px solid transparent;background:linear-gradient(var(--sf),var(--sf)) padding-box,var(--edge) border-box;color:#fff;transition:transform .2s var(--spring)}
 .bar .ic:active{transform:scale(.88)}
 .bar .ic svg{width:22px;height:22px}
+.bar .ic.lab{width:auto;display:inline-flex;gap:6px;padding:0 13px;font:inherit;font-size:14px;font-weight:600;color:var(--tx);white-space:nowrap}
+.bar .ic.lab svg{width:19px;height:19px}
 html[dir=ltr] .bar .ic svg{transform:scaleX(-1)}
 @media(hover:hover){.bar .ic:hover{background:linear-gradient(var(--sf2),var(--sf2)) padding-box,var(--edge-hi) border-box}}
 #view{overflow:auto;padding:22px 18px 44px;display:grid;gap:16px;justify-items:center;align-content:start;overscroll-behavior:contain;outline:0}
