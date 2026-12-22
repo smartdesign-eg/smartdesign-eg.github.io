@@ -22,8 +22,9 @@ else addEventListener("load",()=>setTimeout(()=>{
 },+(new URLSearchParams(location.search).get("wait")||3500)));
 // what the page carries: running animations, pictures in memory, what the first load fetched
 let lcp=0; try{new PerformanceObserver(l=>l.getEntries().forEach(e=>lcp=e.startTime)).observe({type:"largest-contentful-paint",buffered:true})}catch(e){}
-const samples=[];
+const samples=[];let maxVis=0,maxNames="";
 function sample(){const A=document.getAnimations?document.getAnimations():[];let run=0,vis=0;for(const a of A){if(a.playState!=="running")continue;run++;const t=a.effect&&a.effect.target;if(t&&t.getBoundingClientRect){const r=t.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&r.width)vis++}}
+  if(vis>maxVis){maxVis=vis;const c={};for(const a of A){if(a.playState!=="running")continue;const t=a.effect&&a.effect.target;if(!t||!t.getBoundingClientRect)continue;const r=t.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&r.width){const k=a.animationName||a.constructor.name;c[k]=(c[k]||0)+1}}maxNames=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+v).join(", ")}
   let mp=0,n=0;document.querySelectorAll("img").forEach(m=>{if(m.complete&&m.naturalWidth){mp+=m.naturalWidth*m.naturalHeight;n++}});samples.push({y:scrollY,run,vis,mp:mp/1e6,n})}
 function audit(){
   const R=performance.getEntriesByType("resource"),N=performance.getEntriesByType("navigation")[0]||{};const kb=x=>(x/1024).toFixed(0);
@@ -34,6 +35,11 @@ function audit(){
   const mx=k=>Math.max(...samples.map(x=>x[k]));
   if(samples.length) s+="animations running max "+mx("run")+", on screen max "+mx("vis")+" (avg "+(samples.reduce((a,x)=>a+x.vis,0)/samples.length).toFixed(0)+"); pictures in page max "+mx("n")+" = "+mx("mp").toFixed(1)+" megapixels\n";
   s+="nodes "+document.getElementsByTagName("*").length+"\n";
+  // the biggest pictures held in the page, as decoded size against the size shown
+  const im=[...document.querySelectorAll("img")].filter(m=>m.complete&&m.naturalWidth).map(m=>{const r=m.getBoundingClientRect();return {px:m.naturalWidth*m.naturalHeight,s:(m.currentSrc||m.src).split("/").slice(-3).join("/").split("?")[0],w:m.naturalWidth,h:m.naturalHeight,dw:Math.round(r.width),dh:Math.round(r.height)}});
+  const grp={};im.forEach(x=>{const k=x.s.split("/").slice(0,2).join("/").replace(/work\/[^/]+/,"work/*/"+x.s.split("/").pop());const g=grp[k]||(grp[k]={n:0,mp:0,ex:x});g.n++;g.mp+=x.px/1e6});
+  s+="pictures by kind: "+Object.entries(grp).sort((a,b)=>b[1].mp-a[1].mp).slice(0,8).map(([k,g])=>k+" x"+g.n+" "+g.mp.toFixed(1)+"MP (e.g. "+g.ex.w+"x"+g.ex.h+" shown "+g.ex.dw+"x"+g.ex.dh+")").join("; ")+"\n";
+  if(maxNames) s+="on screen at the busiest moment: "+maxNames+"\n";
   return s;
 }
 function done(S){
