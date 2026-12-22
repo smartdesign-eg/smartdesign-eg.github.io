@@ -30,7 +30,7 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <script src="content.js?v=1219177003" defer></script>
-<script src="site.js?v=1222230000" defer></script>
+<script src="site.js?v=1222231000" defer></script>
 <script>if(/[?&]perf/.test(location.search)){var E=window.__err=[];addEventListener("error",function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?"load "+(t.currentSrc||t.src||t.href):"js "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno)},true);addEventListener("unhandledrejection",function(e){E.push("promise "+(e.reason&&e.reason.message||e.reason))});var p=document.createElement("script");p.src="perf.js?v=8";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
@@ -858,11 +858,6 @@ dialog#box.closing{animation:boxOut .2s ease-in both}
   @keyframes barS{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 }
 /* the parts further down are laid out and painted only when they come near the screen (they keep their place in the page) */
-@supports (content-visibility:auto){
-  .how{content-visibility:auto;contain-intrinsic-size:auto 1500px}
-  .talk{content-visibility:auto;contain-intrinsic-size:auto 640px}
-  footer.foot{content-visibility:auto;contain-intrinsic-size:auto 520px}
-}
 
 /* a section's title band: a light that turns round its icon */
 .top .tb::before{content:"";position:absolute;inset:-11px;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,#e6b95e00 0 60%,#c48c2c 74%,#fff6d8 86%,#8ff0e4 92%,#8ff0e400 99%);
