@@ -15,11 +15,27 @@ if(Q.get("click")){addEventListener("load",()=>setTimeout(()=>{const x=document.
 else addEventListener("load",()=>setTimeout(()=>{
   document.body.append(out);out.textContent="scrolling…";
   const S=secs(),speed=+(new URLSearchParams(location.search).get("speed")||9);let last=0,t0=performance.now();
-  const step=t=>{if(last)frames.push({dt:t-last,y:scrollY,t});last=t;
+  let ls=0;const step=t=>{if(last)frames.push({dt:t-last,y:scrollY,t});last=t;if(t-ls>700){ls=t;sample()}
     if(scrollY+innerHeight>=document.documentElement.scrollHeight-4||t-t0>60000)return done(S);
     scrollBy(0,speed);requestAnimationFrame(step)};
   requestAnimationFrame(step);
 },+(new URLSearchParams(location.search).get("wait")||3500)));
+// what the page carries: running animations, pictures in memory, what the first load fetched
+let lcp=0; try{new PerformanceObserver(l=>l.getEntries().forEach(e=>lcp=e.startTime)).observe({type:"largest-contentful-paint",buffered:true})}catch(e){}
+const samples=[];
+function sample(){const A=document.getAnimations?document.getAnimations():[];let run=0,vis=0;for(const a of A){if(a.playState!=="running")continue;run++;const t=a.effect&&a.effect.target;if(t&&t.getBoundingClientRect){const r=t.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&r.width)vis++}}
+  let mp=0,n=0;document.querySelectorAll("img").forEach(m=>{if(m.complete&&m.naturalWidth){mp+=m.naturalWidth*m.naturalHeight;n++}});samples.push({y:scrollY,run,vis,mp:mp/1e6,n})}
+function audit(){
+  const R=performance.getEntriesByType("resource"),N=performance.getEntriesByType("navigation")[0]||{};const kb=x=>(x/1024).toFixed(0);
+  const by={};R.forEach(r=>{const k=(r.initiatorType||"other");by[k]=(by[k]||0)+(r.transferSize||r.encodedBodySize||0)});
+  const early=R.filter(r=>r.startTime<(N.loadEventEnd||1e9));
+  let s="load: dcl "+(N.domContentLoadedEventEnd||0).toFixed(0)+"ms load "+(N.loadEventEnd||0).toFixed(0)+"ms lcp "+lcp.toFixed(0)+"ms, fetched before load "+early.length+" files "+kb(early.reduce((a,r)=>a+(r.transferSize||r.encodedBodySize||0),0))+"KB, total "+R.length+" files "+kb(R.reduce((a,r)=>a+(r.transferSize||r.encodedBodySize||0),0))+"KB\n";
+  s+="by kind: "+Object.entries(by).map(([k,v])=>k+" "+kb(v)+"KB").join(", ")+"\n";
+  const mx=k=>Math.max(...samples.map(x=>x[k]));
+  if(samples.length) s+="animations running max "+mx("run")+", on screen max "+mx("vis")+" (avg "+(samples.reduce((a,x)=>a+x.vis,0)/samples.length).toFixed(0)+"); pictures in page max "+mx("n")+" = "+mx("mp").toFixed(1)+" megapixels\n";
+  s+="nodes "+document.getElementsByTagName("*").length+"\n";
+  return s;
+}
 function done(S){
   const by={};frames.forEach(f=>{const n=where(f.y,S);const b=by[n]||(by[n]={n,c:0,slow:0,max:0,sum:0});b.c++;b.sum+=f.dt;if(f.dt>20)b.slow++;if(f.dt>b.max)b.max=f.dt});
   let s="frames "+frames.length+"  avg "+(frames.reduce((a,f)=>a+f.dt,0)/frames.length).toFixed(1)+"ms  >20ms "+frames.filter(f=>f.dt>20).length+"\n";
@@ -29,6 +45,7 @@ function done(S){
     (e.scripts||[]).forEach(x=>s+=` | ${x.invoker} ${x.duration.toFixed(0)}ms ${(x.sourceFunctionName||"")}@${(x.sourceURL||"").split("/").pop()}:${x.sourceCharPosition} forced ${x.forcedStyleAndLayoutDuration.toFixed(0)}`);s+="\n"});
   s+="\nshifts "+shifts.length+" total "+shifts.reduce((a,e)=>a+e.value,0).toFixed(3)+"\n";
   shifts.slice(-10).forEach(e=>s+=`${e.startTime.toFixed(0)} ${e.value.toFixed(3)} ${(e.sources||[]).map(x=>x.node?(x.node.nodeName+"."+(x.node.className&&x.node.className.baseVal!==undefined?x.node.className.baseVal:x.node.className)+" "+JSON.stringify(x.previousRect)+"→"+JSON.stringify(x.currentRect)):"-").join(",")}\n`);
+  s+="\n"+audit();
   const E=window.__err||[];s="errors "+E.length+"\n"+E.slice(0,30).join("\n")+"\n\n"+s;
   out.textContent=s;
 }
