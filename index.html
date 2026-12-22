@@ -30,7 +30,7 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <script src="content.js?v=1219177003" defer></script>
-<script src="site.js?v=1221210000" defer></script>
+<script src="site.js?v=1222230000" defer></script>
 <script>if(/[?&]perf/.test(location.search)){var E=window.__err=[];addEventListener("error",function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?"load "+(t.currentSrc||t.src||t.href):"js "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno)},true);addEventListener("unhandledrejection",function(e){E.push("promise "+(e.reason&&e.reason.message||e.reason))});var p=document.createElement("script");p.src="perf.js?v=8";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
@@ -848,6 +848,20 @@ dialog#box.closing{animation:boxOut .2s ease-in both}
   .track img{scale:1}
   @keyframes parY{from{translate:0 -4.5%}to{translate:0 4.5%}}
   @keyframes parY2{from{translate:0 -3.5%}to{translate:0 3.5%}}
+}
+/* the header's two layers and the bar under the menu follow the scroll on the graphics side too, so nothing waits for the script while the finger moves */
+@supports (animation-timeline:scroll()){
+  .hero .lay{animation:layS linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+  .hero .l1{--k:34vh}.hero .l2{--k:22vh}
+  @keyframes layS{from{translate:0 0}to{translate:0 var(--k)}}
+  .bar-p{animation:barS linear both;animation-timeline:scroll(root)}
+  @keyframes barS{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+/* the parts further down are laid out and painted only when they come near the screen (they keep their place in the page) */
+@supports (content-visibility:auto){
+  .how{content-visibility:auto;contain-intrinsic-size:auto 1500px}
+  .talk{content-visibility:auto;contain-intrinsic-size:auto 640px}
+  footer.foot{content-visibility:auto;contain-intrinsic-size:auto 520px}
 }
 
 /* a section's title band: a light that turns round its icon */

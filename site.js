@@ -584,7 +584,7 @@ function peek(){
   const d=lang==="ar"?-1:1; let touched=false; L.addEventListener("pointerdown",()=>touched=true,{once:true});
   setTimeout(()=>{if(touched)return;L.scrollBy({left:d*90,behavior:"smooth"});setTimeout(()=>{if(!touched)L.scrollBy({left:-d*90,behavior:"smooth"})},900)},1600);
 }
-fitName(); navMore(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{fitName();navMore();peek()}); else peek();
+requestAnimationFrame(()=>{fitName();navMore()}); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{fitName();navMore();peek()}); else peek();
 addEventListener("resize",()=>{clearTimeout(fitName.t);fitName.t=setTimeout(()=>{fitName();navMore()},150)});
 $("links").addEventListener("scroll",()=>{const L=$("links");L.classList.toggle("more",L.scrollWidth-L.clientWidth-Math.abs(L.scrollLeft)>4)},{passive:true});
 
@@ -614,17 +614,23 @@ if(matchMedia("(hover:hover) and (pointer:fine)").matches){
   // only the bar and the ring change while scrolling, so the rest of the page is not restyled on every frame
   let f=0, upOn=null, navOn=null, H=0; const root=document.documentElement, nav=document.querySelector(".nav"), bar=nav.querySelector(".bar-p"), up=$("up"), ring2=up.querySelector(".prg");
   const size=()=>{H=root.scrollHeight-innerHeight};
-  const lays=[...document.querySelectorAll(".hero .lay")], heroEl=document.querySelector(".hero"); let hh=0, px=0, py=0;
+  const lays=[...document.querySelectorAll(".hero .lay")], heroEl=document.querySelector(".hero"); let hh=0, px=0, py=0, lastScroll=0, ringAt=-1;
+  // where the browser can tie them to the scroll itself (the header's layers and the bar), it moves them on the graphics side while the finger scrolls;
+  // the script then only adds the tilt of the phone or the pointer, and writes nothing on each scrolled frame
+  const cssScroll=document.documentElement.dataset.motion!=="none"&&!!(window.CSS&&CSS.supports&&CSS.supports("animation-timeline","scroll()"));
   const depth=()=>{if(!hh)hh=heroEl.offsetHeight;const s=scrollY;if(s>hh+40||$("home").hidden)return;
-    lays.forEach((l,i)=>{const k=[.34,.22,.12][i],m=[8,16,28][i];l.style.transform=`translate3d(${(px*m).toFixed(1)}px,${(s*k+py*m).toFixed(1)}px,0)`})};
+    if(cssScroll&&!px&&!py&&!depth.tilted)return; depth.tilted=!!(px||py);
+    lays.forEach((l,i)=>{const k=cssScroll?0:[.34,.22,.12][i],m=[8,16,28][i];l.style.transform=`translate3d(${(px*m).toFixed(1)}px,${(s*k+py*m).toFixed(1)}px,0)`})};
   if(!matchMedia("(hover:hover) and (pointer:fine)").matches&&"DeviceOrientationEvent" in window&&typeof DeviceOrientationEvent.requestPermission!=="function"){let pf=0,b0=null;
-    addEventListener("deviceorientation",e=>{if(e.gamma==null||scrollY>hh+40)return;if(b0===null)b0=e.beta;const nx=Math.max(-.5,Math.min(.5,e.gamma/50)),ny=Math.max(-.5,Math.min(.5,(e.beta-b0)/50));if(Math.abs(nx-px)<.006&&Math.abs(ny-py)<.006)return;px=px+(nx-px)*.5;py=py+(ny-py)*.5;if(!pf)pf=requestAnimationFrame(()=>{pf=0;depth()})},{passive:true})}
+    // the tilt waits while the finger scrolls (each tilt is a write the scroll would have to wait for), and small trembles of the hand are let go
+    addEventListener("deviceorientation",e=>{if(e.gamma==null||scrollY>hh+40||performance.now()-lastScroll<260)return;if(b0===null)b0=e.beta;const nx=Math.max(-.5,Math.min(.5,e.gamma/50)),ny=Math.max(-.5,Math.min(.5,(e.beta-b0)/50));if(Math.abs(nx-px)<.015&&Math.abs(ny-py)<.015)return;px=px+(nx-px)*.5;py=py+(ny-py)*.5;if(!pf)pf=requestAnimationFrame(()=>{pf=0;depth()})},{passive:true})}
   if(matchMedia("(hover:hover) and (pointer:fine)").matches){let pf=0;heroEl.addEventListener("pointermove",e=>{px=e.clientX/innerWidth-.5;py=e.clientY/innerHeight-.5;if(!pf)pf=requestAnimationFrame(()=>{pf=0;depth()})},{passive:true})}
-  const tick=()=>{f=0;if(!H)size();depth();const p=H>0?Math.min(1,scrollY/H):0;bar.style.transform="scaleX("+p.toFixed(4)+")";
+  const tick=()=>{f=0;if(!H)size();if(!cssScroll)depth();const p=H>0?Math.min(1,scrollY/H):0;if(!cssScroll)bar.style.transform="scaleX("+p.toFixed(4)+")";
     const n=scrollY>8,u=scrollY>innerHeight*.8; if(n!==navOn){navOn=n;nav.classList.toggle("up",n)} if(u!==upOn){upOn=u;up.classList.toggle("show",u)}
-    ring2.style.strokeDashoffset=(125.7*(1-p)).toFixed(1)};
+    // the ring of the «back to top» button is drawn again only when it has moved by a visible step
+    const r=Math.round(125.7*(1-p)); if(upOn&&r!==ringAt){ringAt=r;ring2.style.strokeDashoffset=r}};
   addEventListener("resize",()=>{H=0;hh=0},{passive:true}); if("ResizeObserver" in window) new ResizeObserver(()=>{H=0;hh=0}).observe(document.body);
-  addEventListener("scroll",()=>{if(!f)f=requestAnimationFrame(tick)},{passive:true}); tick();
+  addEventListener("scroll",()=>{lastScroll=performance.now();if(!f)f=requestAnimationFrame(tick)},{passive:true}); tick();
   up.onclick=()=>scrollTo({top:0,behavior:calm.matches?"auto":"smooth"});
   if("IntersectionObserver" in window){const fl=document.querySelector(".float"),seen=new Set();
     const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));fl.classList.toggle("away",seen.size>0);up.classList.toggle("away",seen.has($("orderbox")))},{threshold:.15});
