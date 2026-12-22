@@ -10,7 +10,12 @@ if(Q.get("kill")){const st=document.createElement("style");st.textContent=Q.get(
 if(Q.get("hide")){const st=document.createElement("style");st.textContent=Q.get("hide").split("|").map(k=>k+"{display:none!important}").join("");document.head.append(st)}
 const where=(y,S)=>{let n="?";for(const s of S)if(y+innerHeight*.5>=s.top)n=s.n;return n};
 // ?perf&click=selector : instead of scrolling, taps that element (the first one) and lists any error after it
-if(Q.get("click")){addEventListener("load",()=>setTimeout(()=>{const x=document.querySelector(Q.get("click"));if(x){x.scrollIntoView({block:"center"});const r=x.getBoundingClientRect();x.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))}
+// ?perf&idle=ms : stays at the top and measures the frames while the header's animations run, nothing scrolled
+if(Q.get("idle")){addEventListener("load",()=>setTimeout(()=>{const fr=[];let last=0;const t0=performance.now(),dur=+Q.get("idle");
+  const st=t=>{if(last)fr.push(t-last);last=t;if(t-t0<dur){if(fr.length%40===0)sample();requestAnimationFrame(st)}else{
+    const avg=fr.reduce((a,x)=>a+x,0)/fr.length;out.textContent="errors "+(window.__err||[]).length+"\nidle frames "+fr.length+" avg "+avg.toFixed(1)+"ms >20ms "+fr.filter(x=>x>20).length+" >34ms "+fr.filter(x=>x>34).length+" max "+Math.max(...fr).toFixed(0)+"\n"+audit();document.body.append(out)}};
+  requestAnimationFrame(st)},+(Q.get("wait")||3500)))}
+else if(Q.get("click")){addEventListener("load",()=>setTimeout(()=>{const x=document.querySelector(Q.get("click"));if(x){x.scrollIntoView({block:"center"});const r=x.getBoundingClientRect();x.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))}
   setTimeout(()=>{const E=window.__err||[];out.textContent=(x?"clicked ":"not found ")+Q.get("click")+"\nerrors "+E.length+"\n"+E.join("\n");document.body.append(out)},+(Q.get("after")||400))},+(Q.get("wait")||2500)))}
 else addEventListener("load",()=>setTimeout(()=>{
   document.body.append(out);out.textContent="scrolling…";
