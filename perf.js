@@ -33,72 +33,108 @@ if(Q.has("top")){addEventListener("load",()=>setTimeout(async()=>{
     ["صفحة فاضية (أقل رقم ممكن)","body>*:not(#perf-note):not(#perf-out){visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important}"]];
   const order=[0,1,2,3,4,5,0,6,7,8,9,10,0],R=V.map(()=>[]);
   note.textContent="تسخين (مش محسوب) … متلمسش الشاشة";await go();
-  for(let i=0;i<order.length;i++){const g=order[i];note.textContent="بقيس أول الصفحة "+(i+1)+" من "+order.length+" … متلمسش الشاشة";st.textContent=V[g][1];await wait(300);R[g].push(...await go())}
+  for(let i=0;i<order.length;i++){const g=order[i];note.textContent="بقيس أول الصفحة "+(i+1)+" من "+order.length+(g===V.length-1?": الصفحة فاضية عن قصد في الجزء ده، استنى":"")+" … متلمسش الشاشة";st.textContent=V[g][1];await wait(300);R[g].push(...await go())}
   st.textContent="";note.remove();
   const all=R.flat().sort((a,b)=>a-b),v=all[Math.floor(all.length*.1)]||16.7,pc=fr=>fr.length?Math.round(100*fr.filter(x=>x>v*1.6).length/fr.length):0;
   const base=pc(R[0]);
   out.style.cssText="position:fixed;z-index:2147483647;left:0;right:0;top:0;bottom:0;overflow:auto;margin:0;padding:10px 12px;background:#000;color:#fff;font:13px/1.5 system-ui;white-space:pre-wrap;direction:rtl";
   out.textContent="نتيجة اختبار أول الصفحة (ابعت صورة للشاشة دي)\n"+screen.width+"×"+screen.height+" ×"+devicePixelRatio+" · فريم "+v.toFixed(1)+"ms · أخطاء "+(window.__err||[]).length+"\nالهدف 0٪ تقطيع وانت نازل\n\n"+V.map((x,i)=>x[0]+": "+pc(R[i])+"٪"+(i&&i<V.length-1?(pc(R[i])<base?"  (أقل بـ "+(base-pc(R[i]))+")":""):"")).join("\n");
   document.body.append(out);scrollTo(0,0)},+(Q.get("wait")||4000)))}
-else if(Q.has("tour")){addEventListener("load",()=>setTimeout(async()=>{
-  // ?perf&tour : goes through the whole site by itself, one section at a time: opens the section, scrolls it, opens every design in it,
-  // pages through all its pictures, lets its video load, closes it. Each section is one part; the place is kept on this phone only
-  // (localStorage), so if the phone stops or the page is opened again it carries on from the next part and says where it stopped.
-  // Nothing is sent anywhere. &n=3 opens only 3 designs per section. &reset starts again.
-  const KEY="sd-tour",N=+(Q.get("n")||0),wait=ms=>new Promise(ok=>setTimeout(ok,ms));
+else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(async()=>{
+  // ?perf&full (also ?perf&tour): one run over the whole site, made for the owner's phone. The home page top to bottom, part by part; a short
+  // check of what in the top of the page costs; then every section: opened and scrolled, and every design in it opened, its video loaded,
+  // its pages scrolled and every picture waited for, then closed. Each design is its own step and the place is kept on this phone only
+  // (localStorage) after every step, so if the page stops or is reopened it carries on from the next step and lists the one it stopped on.
+  // A step that takes too long is written down as stuck and skipped. Nothing is sent anywhere. &n=3 opens only 3 designs per section;
+  // &reset starts again; &skipab leaves out the check of the top of the page.
+  const KEY="sd-full",N=+(Q.get("n")||0),wait=ms=>new Promise(ok=>setTimeout(ok,ms));
   if(Q.has("reset"))localStorage.removeItem(KEY);
   let S;try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
-  if(!S)S={i:0,res:[],cur:null,stops:[]};
-  if(S.cur!==null){S.stops.push(S.cur);S.res.push({k:S.cur,stopped:1});S.i=S.cur+1;S.cur=null}
+  if(!S)S={home:0,ab:0,si:0,dj:-1,cur:null,v:0,places:[],abr:[],bad:[],secs:{},n:{designs:0,opened:0,pics:0,picsOk:0,vids:0,vidsOk:0},fr:[0,0],t0:Date.now()};
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+  const st=document.createElement("style");document.head.append(st);
   const note=document.createElement("div");note.id="perf-note";note.style.cssText="position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000d;color:#fff;font:600 13px/1.4 system-ui;direction:rtl;text-align:center;pointer-events:none";document.body.append(note);
   const say=t=>note.textContent=t+" … متلمسش الشاشة";
-  const LINKS=[...document.querySelectorAll("#links a[href^='#']")].map(a=>[a.hash.slice(1),a.textContent.trim()]),name=k=>((LINKS.find(x=>x[0]===k)||[])[1])||k;
+  const LINKS=[...document.querySelectorAll("#links a[href^='#']")].map(a=>[a.hash.slice(1),a.textContent.trim()]),name=k=>((LINKS.find(x=>x[0]===k)||[])[1])||k,ids=LINKS.map(x=>x[0]);
+  if(S.cur){const c=S.cur;S.bad.unshift("الصفحة وقفت هنا: "+c.n);S.places.push({n:c.n,j:-1,ms:0});
+    if(c.k==="home")S.home=1;else if(c.k==="ab")S.ab=1;else if(c.k==="sec")S.dj=0;else if(c.k==="des")S.dj=c.j+1;S.cur=null;save()}
   const rec=()=>{const fr=[];let on=true,last=0;const f=t=>{if(last)fr.push(t-last);last=t;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);return ()=>{on=false;return fr}};
   const until=(test,ms)=>new Promise(ok=>{const t0=performance.now();const c=()=>{if(test())return ok(true);if(performance.now()-t0>ms)return ok(false);setTimeout(c,80)};c()});
-  const glide=(el,end)=>new Promise(ok=>{let last=0,y=el===window?scrollY:el.scrollTop;const f=t=>{const dt=last?t-last:16;last=t;y=Math.min(end,y+1.5*dt);el===window?scrollTo(0,y):el.scrollTop=y;if(y<end)requestAnimationFrame(f);else ok()};requestAnimationFrame(f)});
-  const ids=LINKS.map(x=>x[0]);
-  for(;S.i<ids.length;S.i++){
-    const k=ids[S.i],R={k,designs:0,opened:0,pics:0,picsOk:0,vids:0,vidsOk:0,bad:[],fr:[],open:0,slowDesign:0,slowName:""};
-    S.cur=S.i;save();
-    say("الجزء "+(S.i+1)+" من "+ids.length+": "+name(k));
+  const glide=(el,end)=>new Promise(ok=>{let last=0,y=el===window?scrollY:el.scrollTop;const f=t=>{const dt=last?Math.min(t-last,50):16;last=t;y=Math.min(end,y+1.5*dt);el===window?scrollTo(0,y):el.scrollTop=y;if(y<end)requestAnimationFrame(f);else ok()};requestAnimationFrame(f)});
+  const vs=()=>S.v||16.7,slow=fr=>fr.filter(x=>x>vs()*1.6).length,pc=fr=>fr.length?Math.round(100*slow(fr)/fr.length):0;
+  const place=(n,fr)=>{S.places.push({n,j:pc(fr),ms:Math.round(Math.max(0,...fr))});S.fr[0]+=fr.length;S.fr[1]+=slow(fr)};
+  // a step that runs past its time is written down as stuck, and the run goes on with the next one
+  const guard=(p,ms)=>Promise.race([p.then(()=>true),wait(ms).then(()=>false)]);
+  const closeBox=async()=>{const b=document.getElementById("box");if(b&&b.open){history.back();if(!await until(()=>!b.open,2500)){try{b.close()}catch(e){}}}await wait(300)};
+  // the home page, part by part, at a finger's pace (~1500 px a second), down and back up, twice
+  const PARTS={hero:"أول الصفحة",work:"مربعات الأقسام",reel:"من شغلنا والشريط",says:"آراء الناس",how:"اكتب طلبك",talk:"كلمنا",foot:"آخر الصفحة"};
+  const parts=()=>[...document.querySelectorAll("#home .hero,#home .work,#home .reel,#home .says,#home .how,.talk,.foot")].map(e=>({n:PARTS[[...e.classList].find(c=>PARTS[c])],top:e.getBoundingClientRect().top+scrollY})).sort((a,b)=>a.top-b.top);
+  const partAt=(y,L)=>{let n=L[0]?L[0].n:"";for(const s of L)if(y+innerHeight*.5>=s.top)n=s.n;return n};
+  const trip=(a,b,box)=>new Promise(ok=>{let last=0,t0=0;const L=parts(),d=Math.abs(b-a)/1500*1000;scrollTo(0,a);
+    const f=t=>{if(!t0)t0=t;else{const n=partAt(scrollY,L);(box[n]=box[n]||[]).push(t-last)}last=t;const k=Math.min(1,(t-t0)/d);scrollTo(0,a+(b-a)*k);if(k<1)requestAnimationFrame(f);else ok()};requestAnimationFrame(f)});
+  const home=async()=>{location.hash="";await wait(600);const end=()=>document.documentElement.scrollHeight-innerHeight,box={};
+    scrollTo(0,0);await wait(800);await trip(0,end(),{});await wait(400);await trip(end(),0,{});await wait(500);
+    if(!S.v){const fr=[];const stop=rec();await wait(1500);fr.push(...stop());fr.sort((a,b)=>a-b);S.v=fr[Math.floor(fr.length*.25)]||16.7}
+    for(let r=0;r<2;r++){say("الرئيسية من فوق لتحت، مرة "+(r+1)+" من 2");await trip(0,end(),box);await wait(400);await trip(end(),0,box);await wait(500)}
+    for(const p of parts())if(box[p.n])place("الرئيسية · "+p.n,box[p.n])};
+  // what in the top of the page costs: the top as it is, against the same with one thing left out, each one measured several times in turn
+  const AB=[["أول الصفحة زي ما هو",""],["من غير النجوم الثابتة",".hero .l1{background:none!important}"],["من غير شبكة الخطوط",".hero .net{display:none!important}"],["من غير لمعة العنوان",".wm .gl{display:none!important}"],["من غير ضل العنوان",".wm .sh{display:none!important}"]];
+  const ab=async()=>{location.hash="";await wait(600);const hero=document.querySelector(".hero"),to=(hero?hero.offsetHeight:900)+innerHeight*.7,R=AB.map(()=>[]);
+    for(let r=0;r<3;r++)for(let i=0;i<AB.length;i++){say("أول الصفحة: "+(r*AB.length+i+1)+" من "+3*AB.length);st.textContent=AB[i][1];await wait(300);const box={};scrollTo(0,0);await wait(500);await trip(0,to,box);await wait(300);await trip(to,0,box);R[i].push(...Object.values(box).flat())}
+    st.textContent="";S.abr=AB.map((x,i)=>[x[0],pc(R[i])])};
+  const T0=Date.now();
+  if(!S.home){S.cur={k:"home",n:"الرئيسية"};save();if(!await guard(home(),180000)){S.bad.push("الرئيسية: القياس خد وقت أكتر من اللازم")}S.home=1;S.cur=null;save()}
+  if(!S.ab&&!Q.has("skipab")){S.cur={k:"ab",n:"قياس أول الصفحة"};save();if(!await guard(ab(),240000)){st.textContent="";S.bad.push("قياس أول الصفحة خد وقت أكتر من اللازم")}S.ab=1;S.cur=null;save()}
+  for(;S.si<ids.length;S.si++,S.dj=-1,save()){
+    const k=ids[S.si],sec=S.secs[k]=S.secs[k]||{designs:0,opened:0,fr:[0,0],open:0};
+    say("القسم "+(S.si+1)+" من "+ids.length+": "+name(k));
     location.hash="";await wait(500);scrollTo(0,0);
-    let stop=rec();const t0=performance.now();location.hash="#"+k;await until(()=>document.querySelector("#section .card"),6000);await wait(1200);let fr=stop();R.open=Math.round(Math.max(0,...fr));R.fr.push(...fr);
-    stop=rec();await glide(window,document.documentElement.scrollHeight-innerHeight);await wait(300);R.fr.push(...stop());scrollTo(0,0);await wait(300);
-    const cards=[...document.querySelectorAll("#section .card")],said=+((((document.querySelector("#section .top p")||{}).textContent||"").match(/\d+/)||[0])[0]);R.designs=cards.length;
-    if(said&&said!==cards.length)R.bad.push("مكتوب "+said+" والموجود "+cards.length);
-    const todo=N?cards.slice(0,N):cards;
-    for(let j=0;j<todo.length;j++){
-      const c=todo[j],label=((c.querySelector("h3")||{}).textContent||"").slice(0,26);
-      say("الجزء "+(S.i+1)+" من "+ids.length+": "+name(k)+" · تصميم "+(j+1)+" من "+todo.length);
-      c.scrollIntoView({block:"center"});await wait(250);
+    if(S.dj<0){S.cur={k:"sec",n:name(k)+" · فتح القسم"};save();
+      const ok=await guard((async()=>{let stop=rec();location.hash="#"+k;await until(()=>document.querySelector("#section .card"),6000);await wait(1200);const fr=stop();sec.open=Math.round(Math.max(0,...fr));
+        const s2=rec();await glide(window,document.documentElement.scrollHeight-innerHeight);await wait(300);const all=fr.concat(s2());place(name(k)+" · فتح القسم والنزول فيه",all);sec.fr[0]+=all.length;sec.fr[1]+=slow(all)})(),60000);
+      if(!ok)S.bad.push(name(k)+": القسم علق وهو بيتفتح");S.dj=0;S.cur=null;save()}
+    else{location.hash="#"+k;await until(()=>document.querySelector("#section .card"),6000);await wait(800)}
+    const cards=[...document.querySelectorAll("#section .card")],said=+((((document.querySelector("#section .top p")||{}).textContent||"").match(/\d+/)||[0])[0]);
+    if(!sec.designs){sec.designs=cards.length;S.n.designs+=cards.length;if(said&&said!==cards.length)S.bad.push(name(k)+": مكتوب "+said+" والموجود "+cards.length);if(!cards.length)S.bad.push(name(k)+": القسم فاضي أو مفتحش")}
+    const todo=N?Math.min(N,cards.length):cards.length;
+    for(;S.dj<todo;S.dj++){
+      const j=S.dj,c=cards[j];if(!c)break;const label=(((c.querySelector("h3")||{}).textContent||"").trim().slice(0,28))||("تصميم "+(j+1));
+      say("القسم "+(S.si+1)+" من "+ids.length+": "+name(k)+" · تصميم "+(j+1)+" من "+todo);
+      S.cur={k:"des",j,n:name(k)+" · "+label};save();
       const errs=[],loads=new Set(),onE=e=>{if(e.target&&e.target.tagName==="IMG"&&e.target.closest("#view"))errs.push((e.target.getAttribute("src")||"").split("/").pop())},onL=e=>{if(e.target&&e.target.tagName==="IMG"&&e.target.closest("#view"))loads.add(e.target.getAttribute("src"))};
       document.addEventListener("error",onE,true);document.addEventListener("load",onL,true);
-      stop=rec();c.click();const ok=await until(()=>document.getElementById("box").open,3000);await wait(900);fr=stop();R.fr.push(...fr);
-      const mx=Math.round(Math.max(0,...fr));if(mx>R.slowDesign){R.slowDesign=mx;R.slowName=label}
-      if(!ok){R.bad.push(label+": التصميم مفتحش");document.removeEventListener("error",onE,true);document.removeEventListener("load",onL,true);continue}
-      R.opened++;
-      const v=document.getElementById("view"),vid=v.querySelector("video");
-      if(vid){R.vids++;const good=await until(()=>vid.readyState>=1||vid.error,10000);if(vid.readyState>=1&&!vid.error)R.vidsOk++;else R.bad.push(label+": الفيديو مشتغلش");try{vid.pause()}catch(e){}}
-      const imgs=[...v.querySelectorAll("img[data-src]")];R.pics+=imgs.length;
-      stop=rec();await glide(v,v.scrollHeight-v.clientHeight);R.fr.push(...stop());
-      await until(()=>imgs.every(m=>loads.has(m.dataset.src)||errs.length),7000);
-      const okN=imgs.filter(m=>loads.has(m.dataset.src)).length;R.picsOk+=okN;
-      if(okN<imgs.length)R.bad.push(label+": "+(imgs.length-okN)+" صورة مظهرتش"+(errs.length?" ("+errs.slice(0,2).join("، ")+")":""));
+      const fr=[];
+      const ok=await guard((async()=>{
+        c.scrollIntoView({block:"center"});await wait(250);
+        let stop=rec();c.click();const opened=await until(()=>document.getElementById("box").open,3000);await wait(900);fr.push(...stop());
+        if(!opened){S.bad.push(name(k)+" · "+label+": التصميم مفتحش");return}
+        sec.opened++;S.n.opened++;
+        const v=document.getElementById("view"),vid=v.querySelector("video");
+        if(vid){S.n.vids++;await until(()=>vid.readyState>=1||vid.error,10000);if(vid.readyState>=1&&!vid.error)S.n.vidsOk++;else S.bad.push(name(k)+" · "+label+": الفيديو مشتغلش");try{vid.pause()}catch(e){}}
+        const imgs=[...v.querySelectorAll("img[data-src]")];S.n.pics+=imgs.length;
+        stop=rec();await glide(v,v.scrollHeight-v.clientHeight);fr.push(...stop());
+        await until(()=>imgs.every(m=>loads.has(m.dataset.src))||errs.length,7000);
+        const okN=imgs.filter(m=>loads.has(m.dataset.src)).length;S.n.picsOk+=okN;
+        if(okN<imgs.length)S.bad.push(name(k)+" · "+label+": "+(imgs.length-okN)+" صورة مظهرتش"+(errs.length?" ("+errs.slice(0,2).join("، ")+")":""));
+        stop=rec();await closeBox();fr.push(...stop())})(),45000);
       document.removeEventListener("error",onE,true);document.removeEventListener("load",onL,true);
-      history.back();await until(()=>!document.getElementById("box").open,3000);await wait(350);
+      if(!ok){S.bad.unshift(name(k)+" · "+label+": علق أكتر من 45 ثانية واتساب");await closeBox()}
+      if(fr.length){place(name(k)+" · "+label,fr);sec.fr[0]+=fr.length;sec.fr[1]+=slow(fr)}
+      S.cur=null;S.dj=j+1;save();
     }
-    R.mem=performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0;R.imgs=document.images.length;
-    const sorted=R.fr.slice().sort((a,b)=>a-b),vv=Math.min(S.v||99,sorted[Math.floor(sorted.length*.1)]||16.7);S.v=vv;
-    R.jank=R.fr.length?Math.round(100*R.fr.filter(x=>x>vv*1.6).length/R.fr.length):0;R.fr=[];
-    S.res.push(R);S.cur=null;save();
   }
   location.hash="";await wait(600);scrollTo(0,0);note.remove();
-  const done=S.res.filter(r=>!r.stopped),sum=(f)=>done.reduce((a,r)=>a+(r[f]||0),0);
-  const lines=S.res.map(r=>r.stopped?"✗ "+name(r.k)+": الصفحة وقفت هنا":name(r.k)+": "+r.opened+"/"+r.designs+" تصميم، "+r.picsOk+"/"+r.pics+" صورة"+(r.vids?"، فيديو "+r.vidsOk+"/"+r.vids:"")+"، تقطيع "+r.jank+"٪، فتح القسم "+r.open+"ms، أبطأ تصميم "+r.slowDesign+"ms"+(r.mem?"، ذاكرة "+r.mem+"MB":""));
-  const bad=S.res.flatMap(r=>(r.bad||[]).map(b=>name(r.k)+" · "+b));
+  const P=S.places.filter(p=>p.j!==0).sort((a,b)=>(b.j<0?999:b.j)-(a.j<0?999:a.j)||b.ms-a.ms),mins=Math.round((Date.now()-S.t0)/60000),all=S.fr[0]?Math.round(100*S.fr[1]/S.fr[0]):0;
+  const secLines=ids.filter(k=>S.secs[k]).map(k=>{const s=S.secs[k];return name(k)+": "+s.opened+"/"+s.designs+" تصميم، تقطيع "+(s.fr[0]?Math.round(100*s.fr[1]/s.fr[0]):0)+"٪، فتح القسم "+s.open+"ms"});
   out.style.cssText="position:fixed;z-index:2147483647;left:0;right:0;top:0;bottom:0;overflow:auto;margin:0;padding:10px 12px;background:#000;color:#fff;font:12.5px/1.45 system-ui;white-space:pre-wrap;direction:rtl";
-  out.textContent="لفة على الموقع كله (ابعت صورة للشاشة دي)\n"+screen.width+"×"+screen.height+" ×"+devicePixelRatio+" · أخطاء "+(window.__err||[]).length+"\nاتفتح "+sum("opened")+" من "+sum("designs")+" تصميم، و"+sum("picsOk")+" من "+sum("pics")+" صورة، و"+sum("vidsOk")+" من "+sum("vids")+" فيديو\n\n"+lines.join("\n")+"\n\nمشاكل ("+bad.length+"):\n"+(bad.slice(0,14).join("\n")||"مفيش")+((window.__err||[]).length?"\n\n"+(window.__err||[]).slice(0,3).join("\n"):"");
+  out.textContent="اختبار الموقع كله (ابعت صور للشاشة دي كلها، انزل فيها)\n"+screen.width+"×"+screen.height+" ×"+devicePixelRatio+" · فريم "+vs().toFixed(1)+"ms · "+mins+" دقيقة · أخطاء "+(window.__err||[]).length
+    +"\nاتفتح "+S.n.opened+" من "+S.n.designs+" تصميم، و"+S.n.picsOk+" من "+S.n.pics+" صورة، و"+S.n.vidsOk+" من "+S.n.vids+" فيديو\nالتقطيع في الموقع كله: "+all+"٪ (الهدف 0٪)"
+    +"\n\nأكتر أماكن فيها تقطيع:\n"+(P.slice(0,12).map((p,i)=>(i+1)+". "+(p.j<0?"وقف":p.j+"٪")+" · "+p.n+(p.ms?" (أبطأ لحظة "+p.ms+"ms)":"")).join("\n")||"مفيش")
+    +"\n\nمشاكل ("+S.bad.length+"):\n"+(S.bad.slice(0,12).join("\n")||"مفيش")
+    +(S.abr.length?"\n\nأول الصفحة، تقطيع كل جزء لوحده:\n"+S.abr.map(x=>x[0]+": "+x[1]+"٪").join("\n"):"")
+    +"\n\nالأقسام:\n"+secLines.join("\n")
+    +"\n\nكل الأماكن ("+S.places.length+")، اللي فيها تقطيع بس:\n"+(P.slice(12).map(p=>(p.j<0?"وقف":p.j+"٪")+" "+p.n).join("\n")||"مفيش")
+    +((window.__err||[]).length?"\n\n"+(window.__err||[]).slice(0,3).join("\n"):"");
   document.body.append(out);localStorage.removeItem(KEY)},+(Q.get("wait")||3000)))}
 else if(Q.has("phone")||Q.has("all")){addEventListener("load",()=>setTimeout(async()=>{
   // ?perf&all (and ?perf&phone): the whole-site test to open on the owner's own phone. It stays on this phone: nothing is saved or sent anywhere.
