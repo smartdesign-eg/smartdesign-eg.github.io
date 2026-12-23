@@ -97,7 +97,7 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
     const cards=[...document.querySelectorAll("#section .card")],said=+((((document.querySelector("#section .top p")||{}).textContent||"").match(/\d+/)||[0])[0]);
     if(!sec.designs){sec.designs=cards.length;S.n.designs+=cards.length;if(said&&said!==cards.length)S.bad.push(name(k)+": مكتوب "+said+" والموجود "+cards.length);if(!cards.length)S.bad.push(name(k)+": القسم فاضي أو مفتحش")}
     const todo=N?Math.min(N,cards.length):cards.length;
-    for(;S.dj<todo;S.dj++){
+    for(;S.dj<todo;){
       const j=S.dj,c=cards[j];if(!c)break;const label=(((c.querySelector("h3")||{}).textContent||"").trim().slice(0,28))||("تصميم "+(j+1));
       say("القسم "+(S.si+1)+" من "+ids.length+": "+name(k)+" · تصميم "+(j+1)+" من "+todo);
       S.cur={k:"des",j,n:name(k)+" · "+label};save();
