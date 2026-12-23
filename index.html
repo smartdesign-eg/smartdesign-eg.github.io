@@ -30,7 +30,7 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <script src="content.js?v=1219177003" defer></script>
-<script src="site.js?v=1223140000" defer></script>
+<script src="site.js?v=1223150000" defer></script>
 <script>if(/[?&]perf/.test(location.search)){var E=window.__err=[];addEventListener("error",function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?"load "+(t.currentSrc||t.src||t.href):"js "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno)},true);addEventListener("unhandledrejection",function(e){E.push("promise "+(e.reason&&e.reason.message||e.reason))});var p=document.createElement("script");p.src="perf.js?v=10";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
@@ -153,7 +153,8 @@ h2{font-size:clamp(26px,3.2vw,42px);line-height:1.3;font-weight:700}
 .ring{position:relative;display:block}
 .ring::before{content:"";position:absolute;z-index:-1;inset:-34%;border-radius:50%;background:radial-gradient(closest-side,#e6b95e40,#3fbcb024 60%,#3fbcb000)}
 .ring::after{content:"";position:absolute;inset:-6%;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,#fff0 0 58%,#c48c2c 72%,#f7dfa0 84%,#fff 89%,#8ff0e4 93%,#fff0 99%);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px),#000 98%,#0000);mask:radial-gradient(closest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px),#000 98%,#0000);animation:spin 4.5s linear infinite}
-.rays{position:absolute;z-index:-1;inset:-84%;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 8deg,#f7dfa000 0deg,#f7dfa033 6deg,#f7dfa000 13deg,#8ff0e400 19deg,#8ff0e42b 25deg,#8ff0e400 31deg,#f7dfa000 40deg);-webkit-mask:radial-gradient(closest-side,#000 30%,#000b 50%,#0000 75%);mask:radial-gradient(closest-side,#000 30%,#000b 50%,#0000 75%);animation:spin 60s linear infinite}
+/* the rays are one picture made from the same gradient and fade (_tools/rays.py): turning a picture is far lighter for a phone than turning a gradient through a mask */
+.rays{position:absolute;z-index:-1;inset:-84%;border-radius:50%;pointer-events:none;background:url(img/rays.webp) center/100% 100% no-repeat;animation:spin 60s linear infinite}
 .orbit{position:absolute;inset:-16%;border-radius:50%;border:1px dashed #e6b95e26;animation:spin 22s linear infinite reverse}
 .orbit b{position:absolute;top:50%;left:-4px;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#e8fffb;box-shadow:0 0 12px 4px #8ff0e4aa}
 .mark{position:relative;width:clamp(108px,11vw,152px);height:auto;animation:pop .9s var(--spring) both}
