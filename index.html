@@ -30,8 +30,8 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.SD_OK)document.documentElement.className=""},4000)</script>
 <link rel="preload" href="fonts/alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <script src="content.js?v=1219177003" defer></script>
-<script src="site.js?v=1223203000" defer></script>
-<script>if(/[?&]perf/.test(location.search)){var E=window.__err=[];addEventListener("error",function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?"load "+(t.currentSrc||t.src||t.href):"js "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno)},true);addEventListener("unhandledrejection",function(e){E.push("promise "+(e.reason&&e.reason.message||e.reason))});var p=document.createElement("script");p.src="perf.js?v=20";document.head.appendChild(p)}</script>
+<script src="site.js?v=1223221500" defer></script>
+<script>if(/[?&]perf/.test(location.search)){var E=window.__err=[];addEventListener("error",function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?"load "+(t.currentSrc||t.src||t.href):"js "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno)},true);addEventListener("unhandledrejection",function(e){E.push("promise "+(e.reason&&e.reason.message||e.reason))});var p=document.createElement("script");p.src="perf.js?v=21";document.head.appendChild(p)}</script>
 <style>
 /* Smart Design: a night studio lit in the logo's gold and teal. The work glows, a gold light runs around the logo,
    stars twinkle and the designs float. Motion only moves or fades things (transform, opacity), so phones draw it
@@ -42,6 +42,8 @@
   --edge:linear-gradient(150deg,#e6b95e5c,#3fbcb038 36%,#ffffff0d 62%,#7b6cf047);
   --edge-hi:linear-gradient(150deg,var(--g1),var(--g2) 30%,var(--t2) 66%,var(--v1));
   --star:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
+  /* the same star as a picture: a star that moves keeps its shape in its picture, so the phone draws no cut-out around it in every frame */
+  --star-g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f7dfa0'/%3E%3Cstop offset='.45' stop-color='%23e6b95e'/%3E%3Cstop offset='1' stop-color='%23c48c2c'/%3E%3C/linearGradient%3E%3Cpolygon points='50,0 60,40 100,50 60,60 50,100 40,60 0,50 40,40' fill='url(%23g)'/%3E%3C/svg%3E") center/100% 100% no-repeat;--star-w:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='50,0 60,40 100,50 60,60 50,100 40,60 0,50 40,40' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat;--star-t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='50,0 60,40 100,50 60,60 50,100 40,60 0,50 40,40' fill='%238ff0e4'/%3E%3C/svg%3E") center/100% 100% no-repeat;--star-tw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%238ff0e4'/%3E%3C/linearGradient%3E%3Cpolygon points='50,0 60,40 100,50 60,60 50,100 40,60 0,50 40,40' fill='url(%23g)'/%3E%3C/svg%3E") center/100% 100% no-repeat;
   --ease:cubic-bezier(.22,.8,.24,1);--spring:cubic-bezier(.3,1.35,.5,1);color-scheme:dark}
 @font-face{font-family:Alexandria;src:url(fonts/alexandria.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:Cinzel;src:url(fonts/cinzel.woff2) format("woff2");font-weight:700;font-display:swap}
@@ -61,7 +63,7 @@ a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 h2{font-size:clamp(26px,3.2vw,42px);line-height:1.3;font-weight:700}
 /* headings: light that turns gold then teal, the logo's star before them, a line that draws in under them */
 .reel h2,.says h2,.ohead,.talk h2{background:linear-gradient(100deg,#fff 15%,var(--g1) 55%,var(--t1) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.reel h2::before,.says h2::before,.ohead::before,.talk h2::before{content:"";display:inline-block;width:.6em;height:.6em;margin-inline-end:.38em;vertical-align:.06em;background:var(--gold);clip-path:var(--star);animation:twinkle 3.6s ease-in-out infinite}
+.reel h2::before,.says h2::before,.ohead::before,.talk h2::before{content:"";display:inline-block;width:.6em;height:.6em;margin-inline-end:.38em;vertical-align:.06em;background:var(--star-g);animation:twinkle 3.6s ease-in-out infinite}
 .reel h2::after,.says h2::after,.ohead::after,.talk h2::after{content:"";display:block;width:76px;height:3px;margin-top:10px;border-radius:3px;background:linear-gradient(90deg,var(--g2),var(--t1));transform:scaleX(0);transform-origin:right;transition:transform .9s var(--ease) .35s}
 [dir=ltr] :is(.reel h2,.says h2,.ohead,.talk h2)::after{transform-origin:left}
 .says h2::after{margin-inline:auto;transform-origin:center!important}
@@ -153,6 +155,9 @@ h2{font-size:clamp(26px,3.2vw,42px);line-height:1.3;font-weight:700}
 .ring{position:relative;display:block}
 .ring::before{content:"";position:absolute;z-index:-1;inset:-34%;border-radius:50%;background:radial-gradient(closest-side,#e6b95e40,#3fbcb024 60%,#3fbcb000)}
 .ring::after{content:"";position:absolute;inset:-6%;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,#fff0 0 58%,#c48c2c 72%,#f7dfa0 84%,#fff 89%,#8ff0e4 93%,#fff0 99%);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px),#000 98%,#0000);mask:radial-gradient(closest-side,#0000 calc(100% - 3.5px),#000 calc(100% - 3px),#000 98%,#0000);animation:spin 4.5s linear infinite}
+/* the bright arc that runs round the logo is drawn once into a picture of the same gradient and edge (site.js), and the picture turns: turning a picture is far lighter for a phone than turning a gradient through a mask */
+.ring .spark{position:absolute;left:-6%;top:-6%;width:112%;height:112%;pointer-events:none;animation:spin 4.5s linear infinite}
+.ring.baked::after{content:none}
 /* the rays are one picture made from the same gradient and fade (_tools/rays.py): turning a picture is far lighter for a phone than turning a gradient through a mask */
 .rays{position:absolute;z-index:-1;inset:-84%;pointer-events:none;background:url(img/rays.webp) center/100% 100% no-repeat;animation:spin 60s linear infinite}
 .orbit{position:absolute;inset:-16%;border-radius:50%;border:1px dashed #e6b95e26;animation:spin 22s linear infinite reverse}
@@ -178,7 +183,7 @@ h2{font-size:clamp(26px,3.2vw,42px);line-height:1.3;font-weight:700}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes fadein{from{opacity:0}}
 /* loops rest while their part is off screen */
-.off .aura,.off .rays,.off .glints i,.off .shoot,.off .orbit,.off .ring::after,.off .btn.gold::after,.off h2::before,.off .lit::before,.off .big picture::before,.off .cta-ic::after,.off .ohead::before{animation-play-state:paused}
+.off .aura,.off .rays,.off .glints i,.off .shoot,.off .orbit,.off .ring::after,.off .ring .spark,.off .btn.gold::after,.off h2::before,.off .lit::before,.off .big picture::before,.off .cta-ic::after,.off .ohead::before{animation-play-state:paused}
 
 /* an edge in gold, teal and violet that breathes, and a light that sweeps over the picture now and then
    (only fading and sliding: a turning layer under a rounded edge keeps a phone's main thread busy) */
@@ -498,9 +503,9 @@ html[dir=ltr] .bar .ic svg{transform:scaleX(-1)}
 .ripple{position:absolute;z-index:3;border-radius:50%;background:radial-gradient(closest-side,#ffffff4d,#ffffff00);transform:scale(0);animation:rip .65s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(1);opacity:0}}
 .burst{position:fixed;z-index:60;left:0;top:0;width:0;height:0;pointer-events:none}
-.burst b{position:absolute;left:-5px;top:-5px;width:10px;height:10px;background:var(--gold);clip-path:var(--star);animation:fly .8s cubic-bezier(.15,.7,.3,1) var(--w,0ms) both}
-.burst b:nth-child(3n){background:linear-gradient(#fff,var(--t1))}
-.burst b:nth-child(4n){left:-3px;top:-3px;width:6px;height:6px;background:#fff}
+.burst b{position:absolute;left:-5px;top:-5px;width:10px;height:10px;background:var(--star-g);animation:fly .8s cubic-bezier(.15,.7,.3,1) var(--w,0ms) both}
+.burst b:nth-child(3n){background:var(--star-tw)}
+.burst b:nth-child(4n){left:-3px;top:-3px;width:6px;height:6px;background:var(--star-w)}
 @keyframes fly{0%{transform:translate(0,0) scale(.2) rotate(0);opacity:1}65%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1) rotate(150deg);opacity:0}}
 ::view-transition-old(root){animation:.2s ease-in both vt-out}
 ::view-transition-new(root){animation:.35s var(--ease) both vt-in}
@@ -737,7 +742,7 @@ footer.foot::after{content:"";position:absolute;top:0;left:6%;width:30%;height:1
 
 /* the owner can make it calmer from the control panel: soft keeps things coming in but stops the loops, none stops all motion */
 [data-motion=soft] :is(.aura,.rays,.glints i,.shoot,.orbit,.beam,.dust i,.gl>i,.gl b,.big img,.ni,.go,.play,.track,.o-ring,.o-card),
-[data-motion=soft] .ring::after,[data-motion=soft] .fx::before,[data-motion=soft] .fx::after,[data-motion=soft] .btn.gold::before,[data-motion=soft] .btn.gold::after,
+[data-motion=soft] .ring::after,[data-motion=soft] .ring .spark,[data-motion=soft] .fx::before,[data-motion=soft] .fx::after,[data-motion=soft] .btn.gold::before,[data-motion=soft] .btn.gold::after,
 [data-motion=soft] .navcta::before,[data-motion=soft] .navcta::after,[data-motion=soft] .cta-go::before,[data-motion=soft] .cta-go::after,[data-motion=soft] .lit::before,
 [data-motion=soft] .tile picture::before,[data-motion=soft] .nums::after,[data-motion=soft] .hl::before,[data-motion=soft] .reel::before,[data-motion=soft] .reel::after,
 [data-motion=soft] .says::before,[data-motion=soft] .says::after,[data-motion=soft] .how::before,[data-motion=soft] .how::after,[data-motion=soft] .talk::before,[data-motion=soft] .talk::after,
@@ -918,8 +923,8 @@ html.vopen .rails,html.vopen .spot{display:none}
 @keyframes lsw{0%{transform:translateX(-150%) skewX(-18deg)}38%,100%{transform:translateX(420%) skewX(-18deg)}}
 /* small stars that twinkle in the background of each home part */
 .twk{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.twk b{position:absolute;width:9px;height:9px;background:var(--gold);clip-path:var(--star);opacity:0;animation:twk2 var(--t,4.6s) ease-in-out var(--w,0s) infinite}
-.twk b:nth-child(3n){background:#fff}.twk b:nth-child(4n){background:var(--t1)}
+.twk b{position:absolute;width:9px;height:9px;background:var(--star-g);opacity:0;animation:twk2 var(--t,4.6s) ease-in-out var(--w,0s) infinite}
+.twk b:nth-child(3n){background:var(--star-w)}.twk b:nth-child(4n){background:var(--star-t)}
 @keyframes twk2{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:.95;transform:scale(1) rotate(40deg)}70%{opacity:.5;transform:scale(.7) rotate(70deg)}}
 /* every home tile and section card lights its edge once as it comes in */
 .tile:not(.cta)::after,.card::after{content:"";position:absolute;inset:0;z-index:4;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px #f7dfa0d9,inset 0 0 28px #e6b95e59;opacity:0}

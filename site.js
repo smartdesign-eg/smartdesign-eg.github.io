@@ -194,7 +194,7 @@ function show(w,cover,list,d){
   else{
     const r={slides:1.78,brochures:1.41,research:.65,flyers:.72,posters:.7}[w.cat]||1.4;
     const one=(n,i)=>{
-      const m=new Image(); m.alt=w[lang]+" "+(i+1); m.decoding="async"; m.style.aspectRatio=r; if(r<1)m.className="tall";
+      const m=new Image(); m.alt=w[lang]+" "+(i+1); m.decoding="async"; if(hasShow(w)) m.fetchPriority="high"; m.style.aspectRatio=r; if(r<1)m.className="tall";
       // the cover is already here, so it fills the first page until that page arrives
       if(!i&&!w.feature&&!w.parts&&cover) m.style.background=`#fff url("${cover}") top/100% no-repeat`;
       m.classList.add("wait");
@@ -866,5 +866,27 @@ addEventListener("load",()=>{
   const of=$("oform");
   if(of){of.addEventListener("submit",()=>{if($("oerr").hidden&&!$("ohint").hidden) confetti(of.querySelector('[type="submit"]'))});
     $("ocopy").addEventListener("click",()=>setTimeout(()=>{if($("oerr").hidden&&!$("ohint").hidden) confetti($("ocopy"))},60))}
+}
+// the bright arc round the logo: the same conic gradient and ring edge as the css (.ring::after), worked out pixel by pixel once
+// into a picture at the screen's sharpness, which then turns in place of the masked gradient; it keeps the css arc's place in its turn
+{ const rg=document.querySelector(".stage .ring");
+  if(rg&&window.HTMLCanvasElement){
+    const ST=[[0,0,0,0,0],[.58,0,0,0,0],[.72,196,140,44,1],[.84,247,223,160,1],[.89,255,255,255,1],[.93,143,240,228,1],[.99,143,240,228,0],[1,143,240,228,0]];
+    let cv=null,made=0;
+    const draw=()=>{const css=rg.offsetWidth*1.12;if(!css)return;const dpr=Math.min(devicePixelRatio||1,3),D=Math.round(css*dpr);if(D===made)return;made=D;
+      if(!cv){cv=document.createElement("canvas");cv.className="spark";cv.setAttribute("aria-hidden","true")}
+      cv.width=cv.height=D;const x=cv.getContext("2d");if(!x)return;const im=x.createImageData(D,D),d=im.data,R=D/2,px=1/dpr,
+        s1=R-3.5*dpr,s2=R-3*dpr,s3=Math.max(R*.98,s2);
+      for(let j=0;j<D;j++)for(let i=0;i<D;i++){const dx=i+.5-R,dy=j+.5-R,r=Math.hypot(dx,dy);
+        let m=r<=s1?0:r<s2?(r-s1)/(s2-s1):r<=s3?1:r<R?(R-r)/(R-s3):0;if(m<=0)continue;
+        let a=Math.atan2(dx,-dy)/(2*Math.PI);if(a<0)a+=1;let k=1;while(k<ST.length-1&&a>ST[k][0])k++;const A=ST[k-1],B=ST[k],t=B[0]>A[0]?(a-A[0])/(B[0]-A[0]):0;
+        // premultiplied, as css blends a colour with a see-through stop
+        const al=A[4]+(B[4]-A[4])*t;if(al<=0)continue;const c=n=>((A[n]*A[4])+((B[n]*B[4])-(A[n]*A[4]))*t)/al,o=(j*D+i)*4;
+        d[o]=c(1);d[o+1]=c(2);d[o+2]=c(3);d[o+3]=Math.round(255*al*m)}
+      x.putImageData(im,0,0);
+      if(!cv.parentNode){const an=(document.getAnimations?document.getAnimations():[]).find(n=>n.effect&&n.effect.target===rg&&n.effect.pseudoElement==="::after");
+        if(an&&an.currentTime!=null)cv.style.animationDelay=-(an.currentTime%4500)+"ms";rg.append(cv);rg.classList.add("baked")}};
+    (window.requestIdleCallback||((f)=>setTimeout(f,1500)))(draw,{timeout:2500});let rt=0;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(draw,200)});
+  }
 }
 }

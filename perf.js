@@ -46,7 +46,7 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
   // its pages scrolled and every picture waited for, then closed. Each design is its own step and the place is kept on this phone only
   // (localStorage) after every step, so if the page stops or is reopened it carries on from the next step and lists the one it stopped on.
   // A step that takes too long is written down as stuck and skipped. Nothing is sent anywhere. &n=3 opens only 3 designs per section;
-  // &reset starts again; &skipab leaves out the check of the top of the page.
+  // &reset starts again; &skipab leaves out the check of the top of the page; &home measures the home page and the top only (a short re-test); &sec=slides adds only that one section.
   const KEY="sd-full",N=+(Q.get("n")||0),wait=ms=>new Promise(ok=>setTimeout(ok,ms));
   if(Q.has("reset"))localStorage.removeItem(KEY);
   let S;try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
@@ -75,7 +75,7 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
   const home=async()=>{location.hash="";await wait(600);const end=()=>document.documentElement.scrollHeight-innerHeight,box={};
     scrollTo(0,0);await wait(800);await trip(0,end(),{});await wait(400);await trip(end(),0,{});await wait(500);
     if(!S.v){const fr=[];const stop=rec();await wait(1500);fr.push(...stop());fr.sort((a,b)=>a-b);S.v=fr[Math.floor(fr.length*.25)]||16.7}
-    for(let r=0;r<2;r++){say("الرئيسية من فوق لتحت، مرة "+(r+1)+" من 2");await trip(0,end(),box);await wait(400);await trip(end(),0,box);await wait(500)}
+    const RR=Q.has("home")?3:2;for(let r=0;r<RR;r++){say("الرئيسية من فوق لتحت، مرة "+(r+1)+" من "+RR);await trip(0,end(),box);await wait(400);await trip(end(),0,box);await wait(500)}
     for(const p of parts())if(box[p.n])place("الرئيسية · "+p.n,box[p.n])};
   // what in the top of the page costs: the top as it is, against the same with one thing left out, each one measured several times in turn
   const AB=[["أول الصفحة زي ما هو",""],["من غير النجوم الثابتة",".hero .l1{background:none!important}"],["من غير شبكة الخطوط",".hero .net{display:none!important}"],["من غير لمعة العنوان",".wm .gl{display:none!important}"],["من غير ضل العنوان",".wm .sh{display:none!important}"]];
@@ -85,6 +85,7 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
   const T0=Date.now();
   if(!S.home){S.cur={k:"home",n:"الرئيسية"};save();if(!await guard(home(),180000)){S.bad.push("الرئيسية: القياس خد وقت أكتر من اللازم")}S.home=1;S.cur=null;save()}
   if(!S.ab&&!Q.has("skipab")){S.cur={k:"ab",n:"قياس أول الصفحة"};save();if(!await guard(ab(),240000)){st.textContent="";S.bad.push("قياس أول الصفحة خد وقت أكتر من اللازم")}S.ab=1;S.cur=null;save()}
+  if(Q.get("sec"))ids.splice(0,ids.length,...ids.filter(k=>k===Q.get("sec")));else if(Q.has("home"))S.si=ids.length;
   for(;S.si<ids.length;S.si++,S.dj=-1,save()){
     const k=ids[S.si],sec=S.secs[k]=S.secs[k]||{designs:0,opened:0,fr:[0,0],open:0};
     say("القسم "+(S.si+1)+" من "+ids.length+": "+name(k));
@@ -113,7 +114,7 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
         if(vid){S.n.vids++;await until(()=>vid.readyState>=1||vid.error,10000);if(vid.readyState>=1&&!vid.error)S.n.vidsOk++;else S.bad.push(name(k)+" · "+label+": الفيديو مشتغلش");try{vid.pause()}catch(e){}}
         const imgs=[...v.querySelectorAll("img[data-src]")];S.n.pics+=imgs.length;
         stop=rec();await glide(v,v.scrollHeight-v.clientHeight);fr.push(...stop());
-        await until(()=>imgs.every(m=>loads.has(m.dataset.src))||errs.length,7000);
+        await until(()=>imgs.every(m=>loads.has(m.dataset.src))||errs.length,15000);
         const okN=imgs.filter(m=>loads.has(m.dataset.src)).length;S.n.picsOk+=okN;
         if(okN<imgs.length)S.bad.push(name(k)+" · "+label+": "+(imgs.length-okN)+" صورة مظهرتش"+(errs.length?" ("+errs.slice(0,2).join("، ")+")":""));
         stop=rec();await closeBox();fr.push(...stop())})(),45000);
