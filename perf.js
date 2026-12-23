@@ -136,12 +136,12 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
   const secLines=ids.filter(k=>S.secs[k]).map(k=>{const s=S.secs[k];return name(k)+": "+s.opened+"/"+s.designs+" تصميم، تقطيع "+(s.fr[0]?Math.round(100*s.fr[1]/s.fr[0]):0)+"٪، فتح القسم "+s.open+"ms"});
   out.style.cssText="position:fixed;z-index:2147483647;left:0;right:0;top:0;bottom:0;overflow:auto;margin:0;padding:10px 12px;background:#000;color:#fff;font:12.5px/1.45 system-ui;white-space:pre-wrap;direction:rtl";
   out.textContent="اختبار الموقع كله (ابعت صور للشاشة دي كلها، انزل فيها)\n"+screen.width+"×"+screen.height+" ×"+devicePixelRatio+" · فريم "+vs().toFixed(1)+"ms · "+mins+" دقيقة · أخطاء "+(window.__err||[]).length
-    +"\nاتفتح "+S.n.opened+" من "+S.n.designs+" تصميم، و"+S.n.picsOk+" من "+S.n.pics+" صورة، و"+S.n.vidsOk+" من "+S.n.vids+" فيديو\nالتقطيع في الموقع كله: "+all+"٪ (الهدف 0٪)"
+    +(S.n.designs?"\nاتفتح "+S.n.opened+" من "+S.n.designs+" تصميم، و"+S.n.picsOk+" من "+S.n.pics+" صورة، و"+S.n.vidsOk+" من "+S.n.vids+" فيديو":"")+"\nالتقطيع في الموقع كله: "+all+"٪ (الهدف 0٪)"
     +"\n\nأكتر أماكن فيها تقطيع:\n"+(P.slice(0,12).map((p,i)=>(i+1)+". "+(p.j<0?"وقف":p.j+"٪")+" · "+p.n+(p.ms?" (أبطأ لحظة "+p.ms+"ms)":"")).join("\n")||"مفيش")
     +"\n\nمشاكل ("+S.bad.length+"):\n"+(S.bad.slice(0,12).join("\n")||"مفيش")
     +(S.abr.length?"\n\nأول الصفحة، تقطيع كل جزء لوحده:\n"+S.abr.map(x=>x[0]+": "+x[1]+"٪").join("\n"):"")
     +(S.midr&&S.midr.length?"\n\nنص الرئيسية (مربعات · شغلنا · آراء · طلب):\n"+S.midr.map(x=>x[0]+": "+x[1].join(" · ")).join("\n"):"")
-    +"\n\nالأقسام:\n"+secLines.join("\n")
+    +(secLines.length?"\n\nالأقسام:\n"+secLines.join("\n"):"")
     +"\n\nكل الأماكن ("+S.places.length+")، اللي فيها تقطيع بس:\n"+(P.slice(12).map(p=>(p.j<0?"وقف":p.j+"٪")+" "+p.n).join("\n")||"مفيش")
     +((window.__err||[]).length?"\n\n"+(window.__err||[]).slice(0,3).join("\n"):"");
   document.body.append(out);localStorage.removeItem(KEY)},+(Q.get("wait")||3000)))}
