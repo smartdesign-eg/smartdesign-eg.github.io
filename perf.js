@@ -57,7 +57,7 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
   const say=t=>note.textContent=t+" … متلمسش الشاشة";
   const LINKS=[...document.querySelectorAll("#links a[href^='#']")].map(a=>[a.hash.slice(1),a.textContent.trim()]),name=k=>((LINKS.find(x=>x[0]===k)||[])[1])||k,ids=LINKS.map(x=>x[0]);
   if(S.cur){const c=S.cur;S.bad.unshift("الصفحة وقفت هنا: "+c.n);S.places.push({n:c.n,j:-1,ms:0});
-    if(c.k==="home")S.home=1;else if(c.k==="ab")S.ab=1;else if(c.k==="mid")S.mid=1;else if(c.k==="sec")S.dj=0;else if(c.k==="des")S.dj=c.j+1;S.cur=null;save()}
+    if(c.k==="home")S.home=1;else if(c.k==="ab")S.ab=1;else if(c.k==="mid")S.mid=1;else if(c.k==="opt")S.opt=1;else if(c.k==="sec")S.dj=0;else if(c.k==="des")S.dj=c.j+1;S.cur=null;save()}
   const rec=()=>{const fr=[];let on=true,last=0;const f=t=>{if(last)fr.push(t-last);last=t;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);return ()=>{on=false;return fr}};
   const until=(test,ms)=>new Promise(ok=>{const t0=performance.now();const c=()=>{if(test())return ok(true);if(performance.now()-t0>ms)return ok(false);setTimeout(c,80)};c()});
   const glide=(el,end)=>new Promise(ok=>{let last=0,y=el===window?scrollY:el.scrollTop;const f=t=>{const dt=last?Math.min(t-last,50):16;last=t;y=Math.min(end,y+1.5*dt);el===window?scrollTo(0,y):el.scrollTop=y;if(y<end)requestAnimationFrame(f);else ok()};requestAnimationFrame(f)});
@@ -88,10 +88,22 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
   const mid=async()=>{location.hash="";await wait(600);const L=parts(),y0=Math.max(0,(L.find(x=>x.n===PK[0])||{top:900}).top-innerHeight*.3),y1=(L.find(x=>x.n==="كلمنا")||{top:y0+4000}).top-innerHeight*.5,R=PV.map(()=>({}));
     for(let r=0;r<3;r++)for(let i=0;i<PV.length;i++){say("نص الرئيسية: "+(r*PV.length+i+1)+" من "+3*PV.length);st.textContent=PV[i][1];await wait(300);scrollTo(0,y0);await wait(500);const box={};await trip(y0,y1,box);await wait(300);await trip(y1,y0,box);for(const k of PK)(R[i][k]=R[i][k]||[]).push(...(box[k]||[]))}
     st.textContent="";S.midr=PV.map((x,i)=>[x[0],PK.map(k=>pc(R[i][k]||[]))])};
+  // what two ways of drawing would gain on the whole home page, each one taken in turn with the page as it is in between, so a phone that slows
+  // down as the test goes on shows up as a spread in the as-is runs instead of as a gain or a loss
+  const OPT=()=>{const l1=document.querySelector(".hero .l1"),hero=document.querySelector(".hero");const a=l1?getComputedStyle(l1):null,h=hero?getComputedStyle(hero):null;
+    const still=a&&h?`.hero .l1{background:none!important}.hero{background-image:${a.backgroundImage},${h.backgroundImage}!important;background-size:${a.backgroundSize},auto!important;background-position:${a.backgroundPosition},0 0!important;background-repeat:repeat,repeat,no-repeat!important}`:"";
+    return [["الصفحة زي ما هي",""],["النجوم الثابتة ماشية مع الصفحة",still],["الحركات واقفة وانت بتنزل","*:not(.lay):not(.bar-p):not(img),*::before,*::after{animation-play-state:paused!important}"],["من غير الإطار الملون للرأي",".say .halo{display:none!important}"],["من غير الإضاءات الكبيرة",".reel::before,.reel::after,.says::before,.says::after,.how::before,.how::after,.talk::before,.talk::after{display:none!important}"]]};
+  const PN=["أول الصفحة","مربعات الأقسام","من شغلنا والشريط","آراء الناس","اكتب طلبك"];
+  const opt=async()=>{location.hash="";await wait(600);const V=OPT(),seq=[];for(let r=0;r<2;r++)for(let i=1;i<V.length;i++)seq.push(0,i);seq.push(0);
+    const R=V.map(()=>[]);const end=()=>Math.min(document.documentElement.scrollHeight-innerHeight,(parts().find(x=>x.n==="كلمنا")||{top:1e9}).top);
+    for(let q=0;q<seq.length;q++){const i=seq[q];say("الرئيسية بطرق رسم مختلفة: "+(q+1)+" من "+seq.length);st.textContent=V[i][1];await wait(400);scrollTo(0,0);await wait(600);const box={};await trip(0,end(),box);await wait(300);await trip(end(),0,box);R[i].push(box)}
+    st.textContent="";const per=(boxes,k)=>pc(boxes.flatMap(b=>b[k]||[]));
+    S.optr=V.map((x,i)=>[x[0]+(i?"":" ("+R[0].length+" مرات)"),PN.map(k=>per(R[i],k))]);S.optspread=PN.map(k=>{const v=R[0].map(b=>pc(b[k]||[]));return Math.min(...v)+"–"+Math.max(...v)})};
   const T0=Date.now();
   if(!S.home){S.cur={k:"home",n:"الرئيسية"};save();if(!await guard(home(),180000)){S.bad.push("الرئيسية: القياس خد وقت أكتر من اللازم")}S.home=1;S.cur=null;save()}
-  if(!S.mid&&!Q.has("skipab")){S.cur={k:"mid",n:"قياس نص الرئيسية"};save();if(!await guard(mid(),300000)){st.textContent="";S.bad.push("قياس نص الرئيسية خد وقت أكتر من اللازم")}S.mid=1;S.cur=null;save()}
-  if(!S.ab&&!Q.has("skipab")){S.cur={k:"ab",n:"قياس أول الصفحة"};save();if(!await guard(ab(),240000)){st.textContent="";S.bad.push("قياس أول الصفحة خد وقت أكتر من اللازم")}S.ab=1;S.cur=null;save()}
+  if(!S.opt&&Q.has("home")){S.cur={k:"opt",n:"قياس طرق الرسم"};save();if(!await guard(opt(),600000)){st.textContent="";S.bad.push("قياس طرق الرسم خد وقت أكتر من اللازم")}S.opt=1;S.cur=null;save()}
+  if(!S.mid&&!Q.has("skipab")&&!Q.has("home")){S.cur={k:"mid",n:"قياس نص الرئيسية"};save();if(!await guard(mid(),300000)){st.textContent="";S.bad.push("قياس نص الرئيسية خد وقت أكتر من اللازم")}S.mid=1;S.cur=null;save()}
+  if(!S.ab&&!Q.has("skipab")&&!Q.has("home")){S.cur={k:"ab",n:"قياس أول الصفحة"};save();if(!await guard(ab(),240000)){st.textContent="";S.bad.push("قياس أول الصفحة خد وقت أكتر من اللازم")}S.ab=1;S.cur=null;save()}
   if(Q.get("sec"))ids.splice(0,ids.length,...ids.filter(k=>k===Q.get("sec")));else if(Q.has("home"))S.si=ids.length;
   for(;S.si<ids.length;S.si++,S.dj=-1,save()){
     const k=ids[S.si],sec=S.secs[k]=S.secs[k]||{designs:0,opened:0,fr:[0,0],open:0};
@@ -140,6 +152,7 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
     +"\n\nأكتر أماكن فيها تقطيع:\n"+(P.slice(0,12).map((p,i)=>(i+1)+". "+(p.j<0?"وقف":p.j+"٪")+" · "+p.n+(p.ms?" (أبطأ لحظة "+p.ms+"ms)":"")).join("\n")||"مفيش")
     +"\n\nمشاكل ("+S.bad.length+"):\n"+(S.bad.slice(0,12).join("\n")||"مفيش")
     +(S.abr.length?"\n\nأول الصفحة، تقطيع كل جزء لوحده:\n"+S.abr.map(x=>x[0]+": "+x[1]+"٪").join("\n"):"")
+    +(S.optr&&S.optr.length?"\n\nالرئيسية بطرق رسم مختلفة (أول · مربعات · شغلنا · آراء · طلب):\n"+S.optr.map(x=>x[0]+": "+x[1].join(" · ")).join("\n")+"\nالفرق بين مرات «زي ما هي»: "+S.optspread.join(" · "):"")
     +(S.midr&&S.midr.length?"\n\nنص الرئيسية (مربعات · شغلنا · آراء · طلب):\n"+S.midr.map(x=>x[0]+": "+x[1].join(" · ")).join("\n"):"")
     +(secLines.length?"\n\nالأقسام:\n"+secLines.join("\n"):"")
     +"\n\nكل الأماكن ("+S.places.length+")، اللي فيها تقطيع بس:\n"+(P.slice(12).map(p=>(p.j<0?"وقف":p.j+"٪")+" "+p.n).join("\n")||"مفيش")

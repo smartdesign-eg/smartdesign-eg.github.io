@@ -188,7 +188,8 @@ function show(w,cover,list,d){
   if(!box.open||back){ if(!box.open) box.showModal(); history.pushState({view:1},"") }
   see.disconnect(); view.classList.toggle("side",!!d); if(d) view.style.setProperty("--sx",d*(lang==="ar"?-70:70)+"px");
   view.classList.remove("zoom");
-  const film=()=>{const f=el("video");f.controls=f.playsInline=true;f.muted=w.cat==="slides";f.preload="metadata";f.poster=file(w,"cover.webp");f.src="video/"+w.id+".mp4"+ver(w.id);f.play().catch(()=>{});return f};
+  // the cover shows at once; the video itself is given to the player a moment later, once the viewer has opened, because starting a phone's video player stalls the frame it starts in
+  const film=()=>{const f=el("video");f.controls=f.playsInline=true;f.muted=w.cat==="slides";f.preload="metadata";f.poster=file(w,"cover.webp");const go=()=>{if(!f.isConnected||f.src)return;f.src="video/"+w.id+".mp4"+ver(w.id);f.play().catch(()=>{})};setTimeout(()=>requestAnimationFrame(()=>setTimeout(go,0)),420);return f};
   $("tip").textContent=w.video?"":T("view.tip","اضغط على أي صورة عشان تكبّرها أكتر","Tap any image to zoom in further");
   if(w.video) view.replaceChildren(film());
   else{
