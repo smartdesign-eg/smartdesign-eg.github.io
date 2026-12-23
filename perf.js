@@ -12,12 +12,72 @@ const where=(y,S)=>{let n="?";for(const s of S)if(y+innerHeight*.5>=s.top)n=s.n;
 // ?perf&click=selector : instead of scrolling, taps that element (the first one) and lists any error after it
 // ?perf&idle=ms : stays at the top and measures the frames while the header's animations run, nothing scrolled
 // ?perf&ab=selA;selB|selC;... : at rest, measures the frame time with nothing hidden, then with each group hidden in turn
-if(Q.has("phone")||Q.has("all")){addEventListener("load",()=>setTimeout(async()=>{
+if(Q.has("tour")){addEventListener("load",()=>setTimeout(async()=>{
+  // ?perf&tour : goes through the whole site by itself, one section at a time: opens the section, scrolls it, opens every design in it,
+  // pages through all its pictures, lets its video load, closes it. Each section is one part; the place is kept on this phone only
+  // (localStorage), so if the phone stops or the page is opened again it carries on from the next part and says where it stopped.
+  // Nothing is sent anywhere. &n=3 opens only 3 designs per section. &reset starts again.
+  const KEY="sd-tour",N=+(Q.get("n")||0),wait=ms=>new Promise(ok=>setTimeout(ok,ms));
+  if(Q.has("reset"))localStorage.removeItem(KEY);
+  let S;try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
+  if(!S)S={i:0,res:[],cur:null,stops:[]};
+  if(S.cur!==null){S.stops.push(S.cur);S.res.push({k:S.cur,stopped:1});S.i=S.cur+1;S.cur=null}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+  const note=document.createElement("div");note.id="perf-note";note.style.cssText="position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000d;color:#fff;font:600 13px/1.4 system-ui;direction:rtl;text-align:center;pointer-events:none";document.body.append(note);
+  const say=t=>note.textContent=t+" … متلمسش الشاشة";
+  const name=k=>(CATS[k]&&CATS[k][0])||k;
+  const rec=()=>{const fr=[];let on=true,last=0;const f=t=>{if(last)fr.push(t-last);last=t;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);return ()=>{on=false;return fr}};
+  const until=(test,ms)=>new Promise(ok=>{const t0=performance.now();const c=()=>{if(test())return ok(true);if(performance.now()-t0>ms)return ok(false);setTimeout(c,80)};c()});
+  const glide=(el,end)=>new Promise(ok=>{let last=0,y=el===window?scrollY:el.scrollTop;const f=t=>{const dt=last?t-last:16;last=t;y=Math.min(end,y+1.5*dt);el===window?scrollTo(0,y):el.scrollTop=y;if(y<end)requestAnimationFrame(f);else ok()};requestAnimationFrame(f)});
+  const ids=IDS.slice();
+  for(;S.i<ids.length;S.i++){
+    const k=ids[S.i],ws=worksOf(k),R={k,designs:ws.length,opened:0,pics:0,picsOk:0,vids:0,vidsOk:0,bad:[],fr:[],open:0,slowDesign:0,slowName:""};
+    S.cur=S.i;save();
+    say("الجزء "+(S.i+1)+" من "+ids.length+": "+name(k));
+    location.hash="";await wait(500);scrollTo(0,0);
+    let stop=rec();const t0=performance.now();location.hash="#"+k;await until(()=>document.querySelector("#section .card"),6000);await wait(1200);let fr=stop();R.open=Math.round(Math.max(0,...fr));R.fr.push(...fr);
+    stop=rec();await glide(window,document.documentElement.scrollHeight-innerHeight);await wait(300);R.fr.push(...stop());scrollTo(0,0);await wait(300);
+    const cards=[...document.querySelectorAll("#section .card")];
+    if(cards.length!==ws.length)R.bad.push("عدد التصميمات في الصفحة "+cards.length+" والمفروض "+ws.length);
+    const todo=N?cards.slice(0,N):cards;
+    for(let j=0;j<todo.length;j++){
+      const c=todo[j],label=((c.querySelector("h3")||{}).textContent||"").slice(0,26);
+      say("الجزء "+(S.i+1)+" من "+ids.length+": "+name(k)+" · تصميم "+(j+1)+" من "+todo.length);
+      c.scrollIntoView({block:"center"});await wait(250);
+      const errs=[],loads=new Set(),onE=e=>{if(e.target&&e.target.tagName==="IMG"&&e.target.closest("#view"))errs.push((e.target.getAttribute("src")||"").split("/").pop())},onL=e=>{if(e.target&&e.target.tagName==="IMG"&&e.target.closest("#view"))loads.add(e.target.getAttribute("src"))};
+      addEventListener("error",onE,true);addEventListener("load",onL,true);
+      stop=rec();c.click();const ok=await until(()=>document.getElementById("box").open,3000);await wait(900);fr=stop();R.fr.push(...fr);
+      const mx=Math.round(Math.max(0,...fr));if(mx>R.slowDesign){R.slowDesign=mx;R.slowName=label}
+      if(!ok){R.bad.push(label+": التصميم مفتحش");removeEventListener("error",onE,true);removeEventListener("load",onL,true);continue}
+      R.opened++;
+      const v=document.getElementById("view"),vid=v.querySelector("video");
+      if(vid){R.vids++;const good=await until(()=>vid.readyState>=1||vid.error,10000);if(vid.readyState>=1&&!vid.error)R.vidsOk++;else R.bad.push(label+": الفيديو مشتغلش");try{vid.pause()}catch(e){}}
+      const imgs=[...v.querySelectorAll("img[data-src]")];R.pics+=imgs.length;
+      stop=rec();await glide(v,v.scrollHeight-v.clientHeight);R.fr.push(...stop());
+      await until(()=>imgs.every(m=>loads.has(m.dataset.src)||errs.length),7000);
+      const okN=imgs.filter(m=>loads.has(m.dataset.src)).length;R.picsOk+=okN;
+      if(okN<imgs.length)R.bad.push(label+": "+(imgs.length-okN)+" صورة مظهرتش"+(errs.length?" ("+errs.slice(0,2).join("، ")+")":""));
+      removeEventListener("error",onE,true);removeEventListener("load",onL,true);
+      history.back();await until(()=>!document.getElementById("box").open,3000);await wait(350);
+    }
+    R.mem=performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0;R.imgs=document.images.length;
+    const sorted=R.fr.slice().sort((a,b)=>a-b),vv=Math.min(S.v||99,sorted[Math.floor(sorted.length*.1)]||16.7);S.v=vv;
+    R.jank=R.fr.length?Math.round(100*R.fr.filter(x=>x>vv*1.6).length/R.fr.length):0;R.fr=[];
+    S.res.push(R);S.cur=null;save();
+  }
+  location.hash="";await wait(600);scrollTo(0,0);note.remove();
+  const done=S.res.filter(r=>!r.stopped),sum=(f)=>done.reduce((a,r)=>a+(r[f]||0),0);
+  const lines=S.res.map(r=>r.stopped?"✗ "+name(r.k)+": الصفحة وقفت هنا":name(r.k)+": "+r.opened+"/"+r.designs+" تصميم، "+r.picsOk+"/"+r.pics+" صورة"+(r.vids?"، فيديو "+r.vidsOk+"/"+r.vids:"")+"، تقطيع "+r.jank+"٪، فتح القسم "+r.open+"ms، أبطأ تصميم "+r.slowDesign+"ms"+(r.mem?"، ذاكرة "+r.mem+"MB":""));
+  const bad=S.res.flatMap(r=>(r.bad||[]).map(b=>name(r.k)+" · "+b));
+  out.style.cssText="position:fixed;z-index:2147483647;left:0;right:0;top:0;bottom:0;overflow:auto;margin:0;padding:10px 12px;background:#000;color:#fff;font:12.5px/1.45 system-ui;white-space:pre-wrap;direction:rtl";
+  out.textContent="لفة على الموقع كله (ابعت صورة للشاشة دي)\n"+screen.width+"×"+screen.height+" ×"+devicePixelRatio+" · أخطاء "+(window.__err||[]).length+"\nاتفتح "+sum("opened")+" من "+sum("designs")+" تصميم، و"+sum("picsOk")+" من "+sum("pics")+" صورة، و"+sum("vidsOk")+" من "+sum("vids")+" فيديو\n\n"+lines.join("\n")+"\n\nمشاكل ("+bad.length+"):\n"+(bad.slice(0,14).join("\n")||"مفيش")+((window.__err||[]).length?"\n\n"+(window.__err||[]).slice(0,3).join("\n"):"");
+  document.body.append(out);localStorage.removeItem(KEY)},+(Q.get("wait")||3000)))}
+else if(Q.has("phone")||Q.has("all")){addEventListener("load",()=>setTimeout(async()=>{
   // ?perf&all (and ?perf&phone): the whole-site test to open on the owner's own phone. It stays on this phone: nothing is saved or sent anywhere.
   // Scrolls the real page top to bottom and back at a finger's pace. A first pass warms up and is not counted; the site as it is gets measured
   // at the start, the middle and the end, with the other versions in between, so warming up or the phone heating up can't favour one.
   const H=document.documentElement,st=document.createElement("style");document.head.append(st);
-  const note=document.createElement("div");note.style.cssText="position:fixed;z-index:99;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000c;color:#fff;font:600 13px/1.4 system-ui;direction:rtl;text-align:center;pointer-events:none";document.body.append(note);
+  const note=document.createElement("div");note.id="perf-note";note.style.cssText="position:fixed;z-index:99;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000c;color:#fff;font:600 13px/1.4 system-ui;direction:rtl;text-align:center;pointer-events:none;visibility:visible!important";document.body.append(note);
   const wait=ms=>new Promise(ok=>setTimeout(ok,ms)),say=t=>note.textContent=t+" … متلمسش الشاشة";
   // what was going on in each frame: pictures that finished loading, things rising into view, script
   const ev=[];addEventListener("load",e=>{if(e.target&&e.target.tagName==="IMG")ev.push({t:performance.now(),k:"img"})},true);
@@ -31,7 +91,7 @@ if(Q.has("phone")||Q.has("all")){addEventListener("load",()=>setTimeout(async()=
   const pass=async()=>{const end=document.documentElement.scrollHeight-innerHeight;scrollTo(0,0);await wait(700);const fr=await trip(0,end);await wait(500);return fr.concat(await trip(end,0))};
   const old=".off .o-ring,.off .o-card,.off .o-ring2 .o-card,.off .aura,.off .rays,.off .glints i,.off .shoot,.off .orbit,.off .ring::after{animation:none!important}";
   const oldGlow=".aura{object-position:-9999px 0;border-radius:50%}.a1{background:radial-gradient(closest-side,#e6b95e50,#e6b95e00)}.a2{background:radial-gradient(closest-side,#3fbcb05c,#3fbcb000)}.a3{background:radial-gradient(closest-side,#7b6cf038,#7b6cf000)}";
-  const V={asis:["الموقع زي ما هو",""],old:["الحركات تبدأ من الأول (القديم)",old],glow:["الإضاءة بالتدرج (القديم)",oldGlow],sky:["(قياس) من غير السما والنجوم",".hero .sky{display:none!important}"],rings:["(قياس) من غير كروت اللوجو",".o-ring{display:none!important}"],empty:["صفحة فاضية (أقل رقم يقدر عليه الموبايل)","body>*{visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important}"]};
+  const V={asis:["الموقع زي ما هو",""],old:["الحركات تبدأ من الأول (القديم)",old],glow:["الإضاءة بالتدرج (القديم)",oldGlow],sky:["(قياس) من غير السما والنجوم",".hero .sky{display:none!important}"],rings:["(قياس) من غير كروت اللوجو",".o-ring{display:none!important}"],empty:["صفحة فاضية (أقل رقم يقدر عليه الموبايل)","body>*:not(#perf-note):not(#perf-out){visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important}"]};
   const order=["asis","old","sky","empty","asis","glow","rings","asis"],R={};let all0=[];
   say("تسخين (مش محسوب)");await pass();
   for(let i=0;i<order.length;i++){const k=order[i];say("بقيس الصفحة الرئيسية "+(i+1)+" من "+order.length);st.textContent=V[k][1];await wait(300);const fr=await pass();(R[k]=R[k]||[]).push(...fr);if(k==="asis")all0.push(...fr)}
@@ -49,8 +109,9 @@ if(Q.has("phone")||Q.has("all")){addEventListener("load",()=>setTimeout(async()=
   const vs=Object.keys(V).filter(k=>R[k]).map(k=>V[k][0]+": "+pc(R[k]));
   const pages=[["فتح قسم",P.open],["النزول في صفحة قسم",P.scroll],["فتح تصميم",P.design],["قفل التصميم",P.close]].filter(x=>x[1]).map(x=>x[0]+": "+pc(x[1])+"، أسوأ "+Math.round(Math.max(...x[1].map(f=>f.dt))));
   const worst=all0.slice().sort((a,b)=>b.dt-a.dt).slice(0,4).map(f=>{const w=ev.filter(e=>e.t>f.t-f.dt-30&&e.t<=f.t+5),im=w.filter(e=>e.k==="img").length,ri=w.filter(e=>e.k==="in").length;
-    const lo=loafs.filter(l=>l.startTime<f.t&&l.startTime+l.duration>f.t-f.dt),sc=lo.flatMap(l=>l.scripts||[]).map(s=>(s.sourceFunctionName||s.invoker||"").toString().slice(0,18)).filter(Boolean);
-    return Math.round(f.dt)+"ms "+f.sec+(im?"، صور "+im:"")+(ri?"، ظهور "+ri:"")+(sc.length?"، كود "+[...new Set(sc)].slice(0,2).join(" "):"")});
+    const lo=loafs.filter(l=>l.startTime<f.t&&l.startTime+l.duration>f.t-f.dt);
+    const lay=Math.round(lo.reduce((a,l)=>a+(l.styleAndLayoutStart?Math.max(0,l.startTime+l.duration-l.styleAndLayoutStart):0),0)),js=Math.round(lo.flatMap(l=>l.scripts||[]).filter(x=>!/perf\.js/.test(x.sourceURL||"")).reduce((a,x)=>a+x.duration,0));
+    return Math.round(f.dt)+"ms "+f.sec+(im?"، صور "+im:"")+(ri?"، ظهور "+ri:"")+(lay>8?"، ترتيب ورسم "+lay+"ms":"")+(js>8?"، كود الموقع "+js+"ms":"")+(!lo.length?"، رسم الشاشة":"")});
   out.style.cssText="position:fixed;z-index:99;left:0;right:0;top:0;bottom:0;overflow:auto;margin:0;padding:10px 12px;background:#000;color:#fff;font:12.5px/1.4 system-ui;white-space:pre-wrap;direction:rtl";
   out.textContent="نتيجة اختبار الموقع كله (ابعت صورة للشاشة دي)\n"+screen.width+"×"+screen.height+" ×"+devicePixelRatio+" · فريم "+v.toFixed(1)+"ms · أخطاء "+(window.__err||[]).length+"\nالهدف: 0٪ تقطيع · الصفحة الفاضية على الموبايل ده: "+pc(R.empty)+"\n\nالتقطيع في كل جزء (الموقع زي ما هو):\n"+secs.join("\n")+"\n\nالصفحة كلها بكل طريقة:\n"+vs.join("\n")+"\n\nالصفحات:\n"+pages.join("\n")+"\n\nأسوأ لحظات:\n"+worst.join("\n")+((window.__err||[]).length?"\n\n"+(window.__err||[]).slice(0,3).join("\n"):"");
   document.body.append(out);scrollTo(0,0)},+(Q.get("wait")||4000)))}
