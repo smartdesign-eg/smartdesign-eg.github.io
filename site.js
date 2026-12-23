@@ -552,6 +552,8 @@ function paint(first){
     b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg>';b.append(el("span","",tt(CHIP[k])));return b}));
   details(false); whenChips(); studentChips();
   all("[data-ph-ar]").forEach(e=>e.placeholder=e.dataset[lang==="ar"?"phAr":"phEn"]);
+  // the names read out for the moving strip and the «back to top» button follow the language too
+  all("[data-lar]").forEach(b=>b.setAttribute("aria-label",b.dataset[lang==="ar"?"lar":"len"])); if($("up")) $("up").setAttribute("aria-label",t("لأول الصفحة","Back to top"));
   words(); wfind(); { const sp=$("share")&&$("share").querySelector("span"); if(sp) sp.textContent=T("view.share","ابعت لينكه","Share link") }
   $("sheet-g").replaceChildren(...IDS.map((k,i)=>{const a=link("","","#"+k),m=new Image();m.alt="";m.width=600;m.height=420;m.decoding="async";m.dataset.src=`img/home/${k}.webp`+ver("home/"+k);
     a.style.setProperty("--i",i);a.classList.toggle("on",k===now);a.append(m,badge(k),el("b","",t(CATS[k][0],CATS[k][1])),el("small","",count(worksOf(k).length)));return a}));
@@ -697,7 +699,7 @@ function belt(){
   // every cover is fetched and decoded first, off the page, while nobody is scrolling; the strip is put in only once, with each picture's size already known,
   // so nothing in it loads, decodes or changes width while it slides by (that was the stutter when scrolling down to it on phones)
   const ready=[];
-  const make=list=>list.map(w=>{const b=el("button"),m=new Image(),src=[file(w,"mid.webp")].concat(coversOf(w));b.type="button";b.setAttribute("aria-label",w[lang]);m.alt="";m.decoding="async";m.fetchPriority="low";
+  const make=list=>list.map(w=>{const b=el("button"),m=new Image(),src=[file(w,"mid.webp")].concat(coversOf(w));b.type="button";b.setAttribute("aria-label",w[lang]);b.dataset.lar=w.ar||w.en||"";b.dataset.len=w.en||w.ar||"";m.alt="";m.decoding="async";m.fetchPriority="low";
       m.onerror=()=>{src.shift();if(src[0])m.src=src[0];else m.onerror=null};m.src=src[0];b.append(m);b.onclick=()=>{show(w,m.currentSrc,list);zoomFrom(m)};
       ready.push((m.decode?m.decode():Promise.reject()).catch(()=>new Promise(r=>{if(m.complete)r();else{m.addEventListener("load",r,{once:true});m.addEventListener("error",r,{once:true})}})).then(()=>{if(m.naturalWidth){m.width=m.naturalWidth;m.height=m.naturalHeight}}));return b});
   const a=pick.filter((_,i)=>i%2===0), b=pick.filter((_,i)=>i%2===1), A=make(a), B=make(b);
