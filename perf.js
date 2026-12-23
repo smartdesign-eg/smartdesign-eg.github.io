@@ -12,9 +12,9 @@ const where=(y,S)=>{let n="?";for(const s of S)if(y+innerHeight*.5>=s.top)n=s.n;
 // ?perf&click=selector : instead of scrolling, taps that element (the first one) and lists any error after it
 // ?perf&idle=ms : stays at the top and measures the frames while the header's animations run, nothing scrolled
 // ?perf&ab=selA;selB|selC;... : at rest, measures the frame time with nothing hidden, then with each group hidden in turn
-if(Q.get("ab")){addEventListener("load",()=>setTimeout(async()=>{const groups=[""].concat(Q.get("ab").split(";")),rows=[],st=document.createElement("style");document.head.append(st);
+if(Q.get("ab")||Q.get("css")){addEventListener("load",()=>setTimeout(async()=>{const raw=!!Q.get("css"),groups=[""].concat(raw?Q.get("css").split("~~"):Q.get("ab").split(";")),rows=[],st=document.createElement("style");document.head.append(st);
   const run=ms=>new Promise(res=>{const fr=[];let last=0;const t0=performance.now();const f=t=>{if(last)fr.push(t-last);last=t;if(t-t0<ms)requestAnimationFrame(f);else res(fr)};requestAnimationFrame(f)});
-  for(const g of groups){st.textContent=g?g.split("|").map(k=>k+"{display:none!important}").join(""):"";await run(600);const fr=await run(+(Q.get("ms")||3000));
+  for(const g of groups){st.textContent=!g?"":raw?g:g.split("|").map(k=>k+"{display:none!important}").join("");await run(600);const fr=await run(+(Q.get("ms")||3000));
     rows.push((g||"(all shown)")+"  avg "+(fr.reduce((a,x)=>a+x,0)/fr.length).toFixed(1)+"ms  >20ms "+fr.filter(x=>x>20).length+"/"+fr.length)}
   st.textContent="";out.textContent="errors "+(window.__err||[]).length+"\nab\n"+rows.join("\n");document.body.append(out)},+(Q.get("wait")||3000)))}
 else if(Q.get("idle")){addEventListener("load",()=>setTimeout(()=>{const fr=[];let last=0;const t0=performance.now(),dur=+Q.get("idle");
