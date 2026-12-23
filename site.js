@@ -667,14 +667,14 @@ all(".o-card img").forEach(m=>{const fb=()=>{if(m.dataset.fb||!/\/orb\.webp/.tes
     return {p,done:decoded(m).then(()=>{if(m.naturalWidth)p.style.setProperty("--ar",(m.naturalWidth/m.naturalHeight).toFixed(3))})}};
   // the first ring: a new draw from the mix on every visit (the page carries no cards of its own when the choice is automatic)
   let first=[...(ring1?ring1.querySelectorAll(".o-card[data-id]"):[])].map(c=>c.dataset.id);
-  const want=auto?shuffle(MIX.slice(0,RN)):[];
+  const want=auto?shuffle(MIX.slice(0,RN)):[];let ring1Ready=Promise.resolve();
   if(ring1&&want.length>=4&&want.map(w=>w.id).join()!==first.join()){
     const items=want.map((w,i)=>card(w,i*360/want.length)); first=want.map(w=>w.id);
     // a whole new ring takes its place, its cards set at the same point of the turn as the ring, so they always face the screen
-    Promise.all(items.map(x=>x.done)).then(()=>requestAnimationFrame(()=>{const nr=el("div","o-ring");nr.setAttribute("aria-hidden","true");
+    ring1Ready=Promise.all(items.map(x=>x.done)).then(()=>new Promise(go=>requestAnimationFrame(()=>{const nr=el("div","o-ring");nr.setAttribute("aria-hidden","true");
       const a=ring1.getAnimations?ring1.getAnimations().find(x=>/^orA/.test(x.animationName)):null, d=a&&a.currentTime?(-a.currentTime).toFixed(0)+"ms":"";
       if(d){nr.style.animationDelay=d;items.forEach(x=>x.p.firstChild.style.animationDelay=d)}
-      nr.append(...items.map(x=>x.p));ring1.replaceWith(nr)}));
+      nr.append(...items.map(x=>x.p));ring1.replaceWith(nr);go()})));
   }
   // the second ring, turning the other way: the next designs of the mix, as many as the first ring holds
   if(scene&&document.documentElement.dataset.motion!=="none"){
@@ -682,7 +682,8 @@ all(".o-card img").forEach(m=>{const fb=()=>{if(m.dataset.fb||!/\/orb\.webp/.tes
     if(pick.length>=4){
       const ring=el("div","o-ring o-ring2"); ring.setAttribute("aria-hidden","true");
       const items=pick.map((w,i)=>card(w,i*360/pick.length+360/pick.length/2));
-      Promise.all(items.map(x=>x.done)).then(()=>requestAnimationFrame(()=>{ring.append(...items.map(x=>x.p));scene.insertBefore(ring,scene.querySelector(".ring"))}));
+      // put in the same frame as the first ring, so the page settles the header once at load and not twice
+      Promise.all(items.map(x=>x.done).concat(ring1Ready)).then(()=>{ring.append(...items.map(x=>x.p));scene.insertBefore(ring,scene.querySelector(".ring"))});
     }
   }
 }
