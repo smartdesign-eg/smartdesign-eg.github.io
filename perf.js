@@ -73,10 +73,10 @@ else if(Q.has("tour")){addEventListener("load",()=>setTimeout(async()=>{
       say("الجزء "+(S.i+1)+" من "+ids.length+": "+name(k)+" · تصميم "+(j+1)+" من "+todo.length);
       c.scrollIntoView({block:"center"});await wait(250);
       const errs=[],loads=new Set(),onE=e=>{if(e.target&&e.target.tagName==="IMG"&&e.target.closest("#view"))errs.push((e.target.getAttribute("src")||"").split("/").pop())},onL=e=>{if(e.target&&e.target.tagName==="IMG"&&e.target.closest("#view"))loads.add(e.target.getAttribute("src"))};
-      addEventListener("error",onE,true);addEventListener("load",onL,true);
+      document.addEventListener("error",onE,true);document.addEventListener("load",onL,true);
       stop=rec();c.click();const ok=await until(()=>document.getElementById("box").open,3000);await wait(900);fr=stop();R.fr.push(...fr);
       const mx=Math.round(Math.max(0,...fr));if(mx>R.slowDesign){R.slowDesign=mx;R.slowName=label}
-      if(!ok){R.bad.push(label+": التصميم مفتحش");removeEventListener("error",onE,true);removeEventListener("load",onL,true);continue}
+      if(!ok){R.bad.push(label+": التصميم مفتحش");document.removeEventListener("error",onE,true);document.removeEventListener("load",onL,true);continue}
       R.opened++;
       const v=document.getElementById("view"),vid=v.querySelector("video");
       if(vid){R.vids++;const good=await until(()=>vid.readyState>=1||vid.error,10000);if(vid.readyState>=1&&!vid.error)R.vidsOk++;else R.bad.push(label+": الفيديو مشتغلش");try{vid.pause()}catch(e){}}
@@ -85,7 +85,7 @@ else if(Q.has("tour")){addEventListener("load",()=>setTimeout(async()=>{
       await until(()=>imgs.every(m=>loads.has(m.dataset.src)||errs.length),7000);
       const okN=imgs.filter(m=>loads.has(m.dataset.src)).length;R.picsOk+=okN;
       if(okN<imgs.length)R.bad.push(label+": "+(imgs.length-okN)+" صورة مظهرتش"+(errs.length?" ("+errs.slice(0,2).join("، ")+")":""));
-      removeEventListener("error",onE,true);removeEventListener("load",onL,true);
+      document.removeEventListener("error",onE,true);document.removeEventListener("load",onL,true);
       history.back();await until(()=>!document.getElementById("box").open,3000);await wait(350);
     }
     R.mem=performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0;R.imgs=document.images.length;
@@ -108,7 +108,7 @@ else if(Q.has("phone")||Q.has("all")){addEventListener("load",()=>setTimeout(asy
   const note=document.createElement("div");note.id="perf-note";note.style.cssText="position:fixed;z-index:99;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000c;color:#fff;font:600 13px/1.4 system-ui;direction:rtl;text-align:center;pointer-events:none;visibility:visible!important";document.body.append(note);
   const wait=ms=>new Promise(ok=>setTimeout(ok,ms)),say=t=>note.textContent=t+" … متلمسش الشاشة";
   // what was going on in each frame: pictures that finished loading, things rising into view, script
-  const ev=[];addEventListener("load",e=>{if(e.target&&e.target.tagName==="IMG")ev.push({t:performance.now(),k:"img"})},true);
+  const ev=[];document.addEventListener("load",e=>{if(e.target&&e.target.tagName==="IMG")ev.push({t:performance.now(),k:"img"})},true);
   try{new MutationObserver(ms=>{const t=performance.now();for(const m of ms)if(m.target.classList&&m.target.classList.contains("in")&&!(m.oldValue||"").includes(" in")&&!/^in\b/.test(m.oldValue||""))ev.push({t,k:"in"})}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["class"],attributeOldValue:true})}catch(e){}
   const NAMES={hero:"أول الصفحة",work:"مربعات الأقسام",reel:"من شغلنا والشريط",says:"آراء الناس",how:"اكتب طلبك",talk:"كلمنا",foot:"آخر الصفحة"};
   const S=()=>[...document.querySelectorAll("#home .hero,#home .work,#home .reel,#home .says,#home .how,.talk,.foot")].map(e=>({n:NAMES[[...e.classList].find(c=>NAMES[c])],top:e.getBoundingClientRect().top+scrollY})).sort((a,b)=>a.top-b.top);
