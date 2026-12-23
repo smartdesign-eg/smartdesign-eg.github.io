@@ -57,7 +57,7 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
   const say=t=>note.textContent=t+" … متلمسش الشاشة";
   const LINKS=[...document.querySelectorAll("#links a[href^='#']")].map(a=>[a.hash.slice(1),a.textContent.trim()]),name=k=>((LINKS.find(x=>x[0]===k)||[])[1])||k,ids=LINKS.map(x=>x[0]);
   if(S.cur){const c=S.cur;S.bad.unshift("الصفحة وقفت هنا: "+c.n);S.places.push({n:c.n,j:-1,ms:0});
-    if(c.k==="home")S.home=1;else if(c.k==="ab")S.ab=1;else if(c.k==="sec")S.dj=0;else if(c.k==="des")S.dj=c.j+1;S.cur=null;save()}
+    if(c.k==="home")S.home=1;else if(c.k==="ab")S.ab=1;else if(c.k==="mid")S.mid=1;else if(c.k==="sec")S.dj=0;else if(c.k==="des")S.dj=c.j+1;S.cur=null;save()}
   const rec=()=>{const fr=[];let on=true,last=0;const f=t=>{if(last)fr.push(t-last);last=t;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);return ()=>{on=false;return fr}};
   const until=(test,ms)=>new Promise(ok=>{const t0=performance.now();const c=()=>{if(test())return ok(true);if(performance.now()-t0>ms)return ok(false);setTimeout(c,80)};c()});
   const glide=(el,end)=>new Promise(ok=>{let last=0,y=el===window?scrollY:el.scrollTop;const f=t=>{const dt=last?Math.min(t-last,50):16;last=t;y=Math.min(end,y+1.5*dt);el===window?scrollTo(0,y):el.scrollTop=y;if(y<end)requestAnimationFrame(f);else ok()};requestAnimationFrame(f)});
@@ -82,8 +82,15 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
   const ab=async()=>{location.hash="";await wait(600);const hero=document.querySelector(".hero"),to=(hero?hero.offsetHeight:900)+innerHeight*.7,R=AB.map(()=>[]);
     for(let r=0;r<3;r++)for(let i=0;i<AB.length;i++){say("أول الصفحة: "+(r*AB.length+i+1)+" من "+3*AB.length);st.textContent=AB[i][1];await wait(300);const box={};scrollTo(0,0);await wait(500);await trip(0,to,box);await wait(300);await trip(to,0,box);R[i].push(...Object.values(box).flat())}
     st.textContent="";S.abr=AB.map((x,i)=>[x[0],pc(R[i])])};
+  // the middle of the home page (the tiles down to the order form), as it is against the same with one kind of light or motion left out, in turn
+  const PV=[["زي ما هو",""],["من غير الإضاءات الكبيرة اللي بتتحرك",".reel::before,.reel::after,.says::before,.says::after,.how::before,.how::after,.talk::before,.talk::after{display:none!important}"],["من غير شريط النور اللي بيعدي",".lsweep{display:none!important}"],["من غير النجوم اللي بتلمع",".twk{display:none!important}"],["الشريطين واقفين",".track,.says-run{animation-play-state:paused!important}"],["من غير اللمعة اللي بتعدي على المربعات",".tile picture::before{display:none!important}"],["من غير الإطار الملون للمربعين الكبار",".lit::before{display:none!important}"],["من غير الإطار الملون للرأي اللي في النص",".say .halo{display:none!important}"]];
+  const PK=["مربعات الأقسام","من شغلنا والشريط","آراء الناس","اكتب طلبك"];
+  const mid=async()=>{location.hash="";await wait(600);const L=parts(),y0=Math.max(0,(L.find(x=>x.n===PK[0])||{top:900}).top-innerHeight*.3),y1=(L.find(x=>x.n==="كلمنا")||{top:y0+4000}).top-innerHeight*.5,R=PV.map(()=>({}));
+    for(let r=0;r<3;r++)for(let i=0;i<PV.length;i++){say("نص الرئيسية: "+(r*PV.length+i+1)+" من "+3*PV.length);st.textContent=PV[i][1];await wait(300);scrollTo(0,y0);await wait(500);const box={};await trip(y0,y1,box);await wait(300);await trip(y1,y0,box);for(const k of PK)(R[i][k]=R[i][k]||[]).push(...(box[k]||[]))}
+    st.textContent="";S.midr=PV.map((x,i)=>[x[0],PK.map(k=>pc(R[i][k]||[]))])};
   const T0=Date.now();
   if(!S.home){S.cur={k:"home",n:"الرئيسية"};save();if(!await guard(home(),180000)){S.bad.push("الرئيسية: القياس خد وقت أكتر من اللازم")}S.home=1;S.cur=null;save()}
+  if(!S.mid&&!Q.has("skipab")){S.cur={k:"mid",n:"قياس نص الرئيسية"};save();if(!await guard(mid(),300000)){st.textContent="";S.bad.push("قياس نص الرئيسية خد وقت أكتر من اللازم")}S.mid=1;S.cur=null;save()}
   if(!S.ab&&!Q.has("skipab")){S.cur={k:"ab",n:"قياس أول الصفحة"};save();if(!await guard(ab(),240000)){st.textContent="";S.bad.push("قياس أول الصفحة خد وقت أكتر من اللازم")}S.ab=1;S.cur=null;save()}
   if(Q.get("sec"))ids.splice(0,ids.length,...ids.filter(k=>k===Q.get("sec")));else if(Q.has("home"))S.si=ids.length;
   for(;S.si<ids.length;S.si++,S.dj=-1,save()){
@@ -133,6 +140,7 @@ else if(Q.has("full")||Q.has("tour")){addEventListener("load",()=>setTimeout(asy
     +"\n\nأكتر أماكن فيها تقطيع:\n"+(P.slice(0,12).map((p,i)=>(i+1)+". "+(p.j<0?"وقف":p.j+"٪")+" · "+p.n+(p.ms?" (أبطأ لحظة "+p.ms+"ms)":"")).join("\n")||"مفيش")
     +"\n\nمشاكل ("+S.bad.length+"):\n"+(S.bad.slice(0,12).join("\n")||"مفيش")
     +(S.abr.length?"\n\nأول الصفحة، تقطيع كل جزء لوحده:\n"+S.abr.map(x=>x[0]+": "+x[1]+"٪").join("\n"):"")
+    +(S.midr&&S.midr.length?"\n\nنص الرئيسية (مربعات · شغلنا · آراء · طلب):\n"+S.midr.map(x=>x[0]+": "+x[1].join(" · ")).join("\n"):"")
     +"\n\nالأقسام:\n"+secLines.join("\n")
     +"\n\nكل الأماكن ("+S.places.length+")، اللي فيها تقطيع بس:\n"+(P.slice(12).map(p=>(p.j<0?"وقف":p.j+"٪")+" "+p.n).join("\n")||"مفيش")
     +((window.__err||[]).length?"\n\n"+(window.__err||[]).slice(0,3).join("\n"):"");
