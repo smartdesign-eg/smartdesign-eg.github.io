@@ -805,11 +805,14 @@ addEventListener("load",()=>{
   const rings=()=>[...all(".o-scene .o-ring")].map(r=>{const a=r.getAnimations?r.getAnimations().find(x=>/^orA/.test(x.animationName)):null;
     return a&&{a,two:r.classList.contains("o-ring2"),cards:[...r.querySelectorAll(".o-card")].map(c=>c.getAnimations().find(x=>/^orB/.test(x.animationName))).filter(Boolean)}}).filter(Boolean);
   let spinF=0;
-  const spin=(v1,v2,ms)=>{if(!document.getAnimations)return;cancelAnimationFrame(spinF);const R=rings(),t0=performance.now();let last=t0;
-    const step=t=>{const k=Math.max(0,1-(t-t0)/ms),dt=Math.min(50,t-last);last=t;
-      R.forEach(r=>{const v=(r.two?v2:v1)*k*k,d=r.a.effect.getComputedTiming().duration;let c=(r.a.currentTime||0)+dt*v;if(c<d)c+=d*20;r.a.currentTime=c;r.cards.forEach(b=>b.currentTime=c)});
-      if(k>0)spinF=requestAnimationFrame(step)};
-    spinF=requestAnimationFrame(step)};
+  // the speed is changed about 20 times a second, not set again on all 21 animations every frame: the browser keeps
+  // running them itself between changes, so the main thread stays free while the finger is still on the screen
+  const spin=(v1,v2,ms)=>{if(!document.getAnimations)return;clearTimeout(spinF);const R=rings(),t0=performance.now();
+    R.forEach(r=>{r.all=[r.a].concat(r.cards);const d=r.a.effect.getComputedTiming().duration;let c=r.a.currentTime||0;if(c<d*5)c+=d*20;r.all.forEach(b=>b.currentTime=c)});
+    const step=()=>{const k=Math.max(0,1-(performance.now()-t0)/ms);
+      R.forEach(r=>{const rate=1+(r.two?v2:v1)*k*k;r.all.forEach(b=>b.playbackRate=rate)});
+      if(k>0)spinF=setTimeout(step,50)};
+    step()};
   // a sideways swipe on the designs round the logo flings them the way the finger went
   const stage=document.querySelector(".stage");
   if(stage&&motion!=="none"){let x0=0,y0=0,t0=0,on=false,flung=false;
