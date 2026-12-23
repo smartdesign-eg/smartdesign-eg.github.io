@@ -25,20 +25,20 @@ if(Q.has("tour")){addEventListener("load",()=>setTimeout(async()=>{
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
   const note=document.createElement("div");note.id="perf-note";note.style.cssText="position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000d;color:#fff;font:600 13px/1.4 system-ui;direction:rtl;text-align:center;pointer-events:none";document.body.append(note);
   const say=t=>note.textContent=t+" … متلمسش الشاشة";
-  const name=k=>(CATS[k]&&CATS[k][0])||k;
+  const LINKS=[...document.querySelectorAll("#links a[href^='#']")].map(a=>[a.hash.slice(1),a.textContent.trim()]),name=k=>((LINKS.find(x=>x[0]===k)||[])[1])||k;
   const rec=()=>{const fr=[];let on=true,last=0;const f=t=>{if(last)fr.push(t-last);last=t;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);return ()=>{on=false;return fr}};
   const until=(test,ms)=>new Promise(ok=>{const t0=performance.now();const c=()=>{if(test())return ok(true);if(performance.now()-t0>ms)return ok(false);setTimeout(c,80)};c()});
   const glide=(el,end)=>new Promise(ok=>{let last=0,y=el===window?scrollY:el.scrollTop;const f=t=>{const dt=last?t-last:16;last=t;y=Math.min(end,y+1.5*dt);el===window?scrollTo(0,y):el.scrollTop=y;if(y<end)requestAnimationFrame(f);else ok()};requestAnimationFrame(f)});
-  const ids=IDS.slice();
+  const ids=LINKS.map(x=>x[0]);
   for(;S.i<ids.length;S.i++){
-    const k=ids[S.i],ws=worksOf(k),R={k,designs:ws.length,opened:0,pics:0,picsOk:0,vids:0,vidsOk:0,bad:[],fr:[],open:0,slowDesign:0,slowName:""};
+    const k=ids[S.i],R={k,designs:0,opened:0,pics:0,picsOk:0,vids:0,vidsOk:0,bad:[],fr:[],open:0,slowDesign:0,slowName:""};
     S.cur=S.i;save();
     say("الجزء "+(S.i+1)+" من "+ids.length+": "+name(k));
     location.hash="";await wait(500);scrollTo(0,0);
     let stop=rec();const t0=performance.now();location.hash="#"+k;await until(()=>document.querySelector("#section .card"),6000);await wait(1200);let fr=stop();R.open=Math.round(Math.max(0,...fr));R.fr.push(...fr);
     stop=rec();await glide(window,document.documentElement.scrollHeight-innerHeight);await wait(300);R.fr.push(...stop());scrollTo(0,0);await wait(300);
-    const cards=[...document.querySelectorAll("#section .card")];
-    if(cards.length!==ws.length)R.bad.push("عدد التصميمات في الصفحة "+cards.length+" والمفروض "+ws.length);
+    const cards=[...document.querySelectorAll("#section .card")],said=+((((document.querySelector("#section .top p")||{}).textContent||"").match(/\d+/)||[0])[0]);R.designs=cards.length;
+    if(said&&said!==cards.length)R.bad.push("مكتوب "+said+" والموجود "+cards.length);
     const todo=N?cards.slice(0,N):cards;
     for(let j=0;j<todo.length;j++){
       const c=todo[j],label=((c.querySelector("h3")||{}).textContent||"").slice(0,26);
