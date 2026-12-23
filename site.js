@@ -562,7 +562,9 @@ function paint(first){
   go(true);
 }
 $("lang").onclick=()=>{
-  const swap=()=>{lang=t("en","ar");try{localStorage.setItem("sd-lang",lang)}catch(e){}paint();fitName();navMore()}, r=document.documentElement;
+  // the part you were reading stays where it was: the other language can make the parts above it taller or shorter
+  const pin=()=>{const y=innerHeight*.4,e=[...document.querySelectorAll("#home>*,#home .tiles,#home .tile,#home .wfind,#home .belt,#home .says,#home .how,.talk,.foot,#section>*,#section .card")].filter(x=>{const b=x.getBoundingClientRect();return b.height&&b.top<=y&&b.bottom>y}).sort((a,b)=>a.offsetHeight-b.offsetHeight)[0];return e?{e,top:e.getBoundingClientRect().top}:null};
+  const swap=()=>{const p=pin();lang=t("en","ar");try{localStorage.setItem("sd-lang",lang)}catch(e){}paint();fitName();navMore();if(p&&scrollY>0)scrollBy(0,p.e.getBoundingClientRect().top-p.top)}, r=document.documentElement;
   if(!document.startViewTransition||calm.matches) return swap();
   // the page slides the way the new language reads
   r.classList.add("lang-swap"); r.style.setProperty("--vx",lang==="ar"?"-28px":"28px");
