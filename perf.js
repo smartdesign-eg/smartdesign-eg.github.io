@@ -12,7 +12,35 @@ const where=(y,S)=>{let n="?";for(const s of S)if(y+innerHeight*.5>=s.top)n=s.n;
 // ?perf&click=selector : instead of scrolling, taps that element (the first one) and lists any error after it
 // ?perf&idle=ms : stays at the top and measures the frames while the header's animations run, nothing scrolled
 // ?perf&ab=selA;selB|selC;... : at rest, measures the frame time with nothing hidden, then with each group hidden in turn
-if(Q.has("tour")){addEventListener("load",()=>setTimeout(async()=>{
+if(Q.has("top")){addEventListener("load",()=>setTimeout(async()=>{
+  // ?perf&top : the top of the page only, while scrolling past it and back, with one part changed at a time to find what costs.
+  // A warm-up trip isn't counted; the site as it is is measured at the start, the middle and the end. Nothing is saved or sent.
+  const st=document.createElement("style");document.head.append(st);
+  const note=document.createElement("div");note.id="perf-note";note.style.cssText="position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000d;color:#fff;font:600 13px/1.4 system-ui;direction:rtl;text-align:center;pointer-events:none";document.body.append(note);
+  const wait=ms=>new Promise(ok=>setTimeout(ok,ms)),hero=document.querySelector(".hero"),to=(hero?hero.offsetHeight:900)+innerHeight*.7;
+  const trip=(a,b)=>new Promise(ok=>{const fr=[];let last=0,t0=0;const d=Math.abs(b-a)/1500*1000;scrollTo(0,a);const g=t=>{if(!t0)t0=t;else fr.push(t-last);last=t;const k=Math.min(1,(t-t0)/d);scrollTo(0,a+(b-a)*k);if(k<1)requestAnimationFrame(g);else ok(fr)};requestAnimationFrame(g)});
+  const go=async()=>{scrollTo(0,0);await wait(700);let fr=await trip(0,to);await wait(400);fr=fr.concat(await trip(to,0));await wait(300);fr=fr.concat(await trip(0,to));await wait(400);return fr.concat(await trip(to,0))};
+  const V=[["الموقع زي ما هو",""],
+    ["(قياس) من غير حركة الطبقات مع النزول",".hero .lay{animation:none!important;translate:none!important}"],
+    ["(قياس) من غير الإضاءة الكبيرة",".aura{display:none!important}"],
+    ["(قياس) من غير شعاع النور",".beam{display:none!important}"],
+    ["(قياس) من غير النجوم الصغيرة والتراب",".glints,.dust,.shoot{display:none!important}"],
+    ["(قياس) من غير شبكة الخطوط والنجوم الثابتة",".hero .net{display:none!important}.hero .l1{background:none!important}"],
+    ["(قياس) من غير كروت اللوجو",".o-ring{display:none!important}"],
+    ["(قياس) من غير ضل الكروت",".o-card{box-shadow:none!important}"],
+    ["(قياس) العنوان من غير ضل ولمعة",".wm .w{filter:none!important}.wm .gl{display:none!important}"],
+    ["(قياس) من غير شريط التقدم فوق",".bar-p{animation:none!important}"],
+    ["صفحة فاضية (أقل رقم ممكن)","body>*:not(#perf-note):not(#perf-out){visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important}"]];
+  const order=[0,1,2,3,4,5,0,6,7,8,9,10,0],R=V.map(()=>[]);
+  note.textContent="تسخين (مش محسوب) … متلمسش الشاشة";await go();
+  for(let i=0;i<order.length;i++){const g=order[i];note.textContent="بقيس أول الصفحة "+(i+1)+" من "+order.length+" … متلمسش الشاشة";st.textContent=V[g][1];await wait(300);R[g].push(...await go())}
+  st.textContent="";note.remove();
+  const all=R.flat().sort((a,b)=>a-b),v=all[Math.floor(all.length*.1)]||16.7,pc=fr=>fr.length?Math.round(100*fr.filter(x=>x>v*1.6).length/fr.length):0;
+  const base=pc(R[0]);
+  out.style.cssText="position:fixed;z-index:2147483647;left:0;right:0;top:0;bottom:0;overflow:auto;margin:0;padding:10px 12px;background:#000;color:#fff;font:13px/1.5 system-ui;white-space:pre-wrap;direction:rtl";
+  out.textContent="نتيجة اختبار أول الصفحة (ابعت صورة للشاشة دي)\n"+screen.width+"×"+screen.height+" ×"+devicePixelRatio+" · فريم "+v.toFixed(1)+"ms · أخطاء "+(window.__err||[]).length+"\nالهدف 0٪ تقطيع وانت نازل\n\n"+V.map((x,i)=>x[0]+": "+pc(R[i])+"٪"+(i&&i<V.length-1?(pc(R[i])<base?"  (أقل بـ "+(base-pc(R[i]))+")":""):"")).join("\n");
+  document.body.append(out);scrollTo(0,0)},+(Q.get("wait")||4000)))}
+else if(Q.has("tour")){addEventListener("load",()=>setTimeout(async()=>{
   // ?perf&tour : goes through the whole site by itself, one section at a time: opens the section, scrolls it, opens every design in it,
   // pages through all its pictures, lets its video load, closes it. Each section is one part; the place is kept on this phone only
   // (localStorage), so if the phone stops or the page is opened again it carries on from the next part and says where it stopped.
