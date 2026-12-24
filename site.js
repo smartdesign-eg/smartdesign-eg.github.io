@@ -272,12 +272,27 @@ addEventListener("keydown",e=>{
 $("close").onclick=()=>history.back();
 view.addEventListener("click",e=>{const m=e.target.closest("img");if(!m)return;const on=view.classList.toggle("zoom");if(on){const b=m.getBoundingClientRect();requestAnimationFrame(()=>{m.scrollIntoView({block:"start"});view.scrollLeft=(view.scrollWidth-view.clientWidth)/2})}else m.scrollIntoView({block:"center"})});
 box.oncancel=e=>{e.preventDefault();history.back()};
+// the phone's back button or gesture can close the viewer by itself, without a "cancel" and without going back in the history
+// (Chrome does that when the viewer had no tap yet): the page is unlocked here then, and the viewer's step in the history is taken back off
+let popSkip=false;
+box.addEventListener("close",()=>{
+  const html=document.documentElement; if(!html.classList.contains("vopen")) return;   // closed the usual way: shut() already let the page go
+  see.disconnect(); ring=null; html.style.overflow=""; html.classList.remove("vopen");
+  box.classList.remove("closing"); clearTimeout(shut.t); shut.t=0; view.replaceChildren();
+  if(history.state&&history.state.view){popSkip=true;history.back()}
+});
 
 /* ---------- moving around: the phone's back button works everywhere ---------- */
 const spots={}; let now="", fresh=false;
 history.scrollRestoration="manual";
 addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(a) fresh=!a.classList.contains("back")},true);
-addEventListener("popstate",()=>{if(box.open&&!box.classList.contains("closing")) shut()});
+addEventListener("popstate",()=>{
+  if(popSkip){popSkip=false;return}
+  if(box.open&&!box.classList.contains("closing")) shut();
+  // a safety net: with no viewer open, nothing keeps the page locked
+  else if(!box.open&&document.documentElement.classList.contains("vopen")){document.documentElement.classList.remove("vopen");document.documentElement.style.overflow=""}
+});
+addEventListener("pageshow",()=>{if(!box.open){document.documentElement.classList.remove("vopen");if(sheet.hidden&&!document.querySelector(".sbox"))document.documentElement.style.overflow=""}});
 addEventListener("hashchange",()=>{spots[now]=scrollY;go()});
 phone.onchange=()=>{go(true);if(typeof langLabel==="function")langLabel()};
 const calm={matches:false}; // the owner wants the motion on every device
