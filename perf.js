@@ -12,7 +12,27 @@ const where=(y,S)=>{let n="?";for(const s of S)if(y+innerHeight*.5>=s.top)n=s.n;
 // ?perf&click=selector : instead of scrolling, taps that element (the first one) and lists any error after it
 // ?perf&idle=ms : stays at the top and measures the frames while the header's animations run, nothing scrolled
 // ?perf&ab=selA;selB|selC;... : at rest, measures the frame time with nothing hidden, then with each group hidden in turn
-if(Q.has("reel")){addEventListener("load",()=>setTimeout(async()=>{
+if(Q.has("two")){addEventListener("load",()=>setTimeout(async()=>{
+  // ?perf&two : «من شغلنا» and «آراء الناس», each scrolled past and back, then stood on for 3 s; with an empty page as the floor (the lowest a phone can read).
+  // The three are taken in turn four times, after a warm-up that isn't counted. Nothing is saved or sent.
+  const st=document.createElement("style");document.head.append(st);
+  const note=document.createElement("div");note.id="perf-note";note.style.cssText="position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000d;color:#fff;font:600 13px/1.4 system-ui;direction:rtl;text-align:center;pointer-events:none";document.body.append(note);
+  const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
+  const trip=(a,b)=>new Promise(ok=>{const fr=[];let last=0,t0=0;const d=Math.abs(b-a)/1500*1000;scrollTo(0,a);const g=t=>{if(!t0)t0=t;else fr.push(t-last);last=t;const k=Math.min(1,(t-t0)/d);scrollTo(0,a+(b-a)*k);if(k<1)requestAnimationFrame(g);else ok(fr)};requestAnimationFrame(g)});
+  const still=ms=>new Promise(ok=>{const fr=[];let last=0;const t1=performance.now()+ms;const g=t=>{if(last)fr.push(t-last);last=t;if(t<t1)requestAnimationFrame(g);else ok(fr)};requestAnimationFrame(g)});
+  const go=async el=>{const r0=el.getBoundingClientRect(),top=r0.top+scrollY,a=Math.max(0,top-innerHeight),b=top+r0.height;scrollTo(0,a);await wait(500);let fr=await trip(a,b);await wait(300);fr=fr.concat(await trip(b,a));await wait(300);
+    const r=el.getBoundingClientRect();scrollTo(0,r.top+scrollY+r.height/2-innerHeight/2);await wait(500);return {move:fr,still:await still(3000)}};
+  const EMPTY="body>*:not(#perf-note):not(#perf-out){visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important}";
+  const V=[["«من شغلنا»",".reel",""],["«آراء الناس»",".says",""],["صفحة فاضية (أقل رقم ممكن)",".says",EMPTY]];
+  const order=[0,1,2,0,1,2,0,1,2,0,1,2],R=V.map(()=>({move:[],still:[]}));
+  note.textContent="تسخين (مش محسوب) … متلمسش الشاشة";await go(document.querySelector(".reel"));await go(document.querySelector(".says"));
+  for(let i=0;i<order.length;i++){const g=order[i];note.textContent="بقيس "+(i+1)+" من "+order.length+(g===2?": الصفحة فاضية عن قصد في الجزء ده":"")+" … متلمسش الشاشة";st.textContent=V[g][2];await wait(300);const x=await go(document.querySelector(V[g][1]));R[g].move.push(...x.move);R[g].still.push(...x.still)}
+  st.textContent="";note.remove();
+  const all=R.flatMap(x=>x.move.concat(x.still)).sort((a,b)=>a-b),v=all[Math.floor(all.length*.1)]||16.7,pc=fr=>fr.length?Math.round(100*fr.filter(x=>x>v*1.6).length/fr.length):0;
+  out.style.cssText="position:fixed;z-index:2147483647;left:0;right:0;top:0;bottom:0;overflow:auto;margin:0;padding:10px 12px;background:#000;color:#fff;font:13px/1.5 system-ui;white-space:pre-wrap;direction:rtl";
+  out.textContent="نتيجة اختبار «من شغلنا» و«آراء الناس» (ابعت صورة للشاشة دي)\n"+screen.width+"×"+screen.height+" ×"+devicePixelRatio+" · فريم "+v.toFixed(1)+"ms · أخطاء "+(window.__err||[]).length+"\nالهدف: قريب من رقم الصفحة الفاضية\n\n"+V.map(x=>x[0]).map((n,i)=>n+"\n  وانت نازل: "+pc(R[i].move)+"٪ · واقف عليه: "+pc(R[i].still)+"٪").join("\n\n");
+  document.body.append(out);scrollTo(0,0)},+(Q.get("wait")||5000)))}
+else if(Q.has("reel")){addEventListener("load",()=>setTimeout(async()=>{
   // ?perf&reel : «من شغلنا» alone: scrolling past it and back, then standing on it while its strips slide; the part as it is, and with its two strips taken out,
   // taken in turn three times each. A warm-up isn't counted. Nothing is saved or sent.
   const st=document.createElement("style");document.head.append(st);
