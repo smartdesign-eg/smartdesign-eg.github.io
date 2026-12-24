@@ -80,7 +80,7 @@ const VERSIONS = {
   "site/icon": 1797699591612,
   "high-dam": 1797699591612,
   "myasthenia-gravis": 1797782193376,
-  "team-brufen": 1798128694526,
+  "team-brufen": 1798130200492,
   "poster-brufen": 1798128694747,
   "flyer-brufen": 1798128694894,
   "brochure-brufen": 1798128695022,
