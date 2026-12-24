@@ -24,7 +24,11 @@ jobs:
           echo "DECK_ID=$id" >> "$GITHUB_ENV"
           echo "SHOW_WORK=$RUNNER_TEMP/show" >> "$GITHUB_ENV"
           git -C site fetch -q --depth=1 origin "$GITHUB_REF_NAME"
-          mkdir -p in && git -C site show "FETCH_HEAD:_decks/$id.pptx" > in/deck.pptx
+          # a PowerPoint (pptx) or a Word file (docx), whichever the panel sent
+          mkdir -p in
+          if git -C site cat-file -e "FETCH_HEAD:_decks/$id.docx" 2>/dev/null; then f=in/deck.docx; git -C site show "FETCH_HEAD:_decks/$id.docx" > $f
+          else f=in/deck.pptx; git -C site show "FETCH_HEAD:_decks/$id.pptx" > $f; fi
+          echo "DECK_FILE=$f" >> "$GITHUB_ENV"
           git -C site show "FETCH_HEAD:_decks/$id.json" > in/opts.json || echo '{}' > in/opts.json
           # a trial run ("dry": true) makes everything but puts nothing on the site: the result is kept as a download of the run
           echo "DRY=$(python3 -c 'import json;print(1 if json.load(open("in/opts.json")).get("dry") else 0)')" >> "$GITHUB_ENV"
@@ -32,7 +36,7 @@ jobs:
       - name: tools (LibreOffice, fonts, ffmpeg)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends libreoffice-impress poppler-utils ffmpeg fontconfig \
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-impress libreoffice-writer poppler-utils ffmpeg fontconfig \
             fonts-liberation fonts-liberation2 fonts-crosextra-carlito fonts-crosextra-caladea fonts-dejavu-core fonts-dejavu-extra fonts-freefont-ttf > /dev/null
           mkdir -p ~/.local/share/fonts && cp -r site/_tools/fonts/. ~/.local/share/fonts/ && fc-cache -f > /dev/null
       - uses: actions/setup-python@v5
@@ -41,7 +45,7 @@ jobs:
       - name: pages, cover and the show video
         run: |
           mkdir -p "$SHOW_WORK" out
-          python site/_tools/deck.py "$DECK_ID" in/deck.pptx in/opts.json out patch.json
+          python site/_tools/deck.py "$DECK_ID" "$DECK_FILE" in/opts.json out patch.json
       - name: keep the trial's result
         if: env.DRY == '1'
         uses: actions/upload-artifact@v4
@@ -49,6 +53,6 @@ jobs:
       - name: put it on the site
         if: env.DRY != '1'
         run: |
-          python site/_tools/save.py site --overlay out --patch patch.json --pictures --need-work "$DECK_ID" --msg "تلقائي: البريزنتيشن «$DECK_ID» اتعمل له الصفحات والكارت وفيديو العرض"
+          python site/_tools/save.py site --overlay out --patch patch.json --pictures --need-work "$DECK_ID" --msg "تلقائي: «$DECK_ID» اتعمل له الصفحات والكارت (وفيديو العرض لو بوربوينت)"
       - name: delete the PowerPoint from GitHub
         run: git -C site push -q origin --delete "$GITHUB_REF_NAME"

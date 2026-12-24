@@ -250,5 +250,63 @@ def main():
     print('done in', round(time.time() - t0), 's')
 
 
+RATIO = {'team': 10 / 7, 'posters': 1 / 2, 'flyers': 3 / 4, 'brochures': 24 / 17, 'cards': 4 / 3, 'labels': 4 / 3, 'boxes': 4 / 3, 'slides': 16 / 9,
+         'research': 10 / 13, 'video': 8 / 5, 'logos': 8 / 5}  # the cards' shapes, as the control panel has them
+
+
+def card_cover(img, cat):
+    "the card's picture, made the way the control panel makes it (the first page, filling the card from its top; a very wide one on a soft board)"
+    r = RATIO.get(cat, 4 / 3); W = 640 if r >= 1 else 420; H = round(W / r); ir = img.width / img.height
+    if ir > r * 1.3:
+        cv = Image.new('RGB', (W, H), '#cfe4ec'); w = int(W * .92); h = int(w / ir)
+        cv.paste(img.resize((w, h), Image.LANCZOS), ((W - w) // 2, (H - h) // 2)); return cv
+    k = max(W / img.width, H / img.height); im = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
+    x = (im.width - W) // 2; return im.crop((x, 0, x + W, H))
+
+
+def main_doc():
+    "a Word file: its pages (names already written over on the phone; IDs once more here), the card's picture, no video"
+    t0 = time.time(); cat = OPTS.get('cat') or 'research'
+    x = tempfile.mkdtemp(prefix='doc_')
+    with zipfile.ZipFile(PPTX) as z: z.extractall(x)
+    W_ = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+    for f in glob.glob(x + '/word/*.xml'):
+        t = etree.parse(f); ch = False
+        for e in t.iter('{%s}t' % W_):
+            if e.text:
+                n = e.text
+                for r in IDS: n = r.sub('12345678', n)
+                if n != e.text: e.text = n; ch = True
+        if ch: t.write(f, xml_declaration=True, encoding='UTF-8', standalone=True)
+    clean = os.path.join(WORK, ID + '.docx')
+    with zipfile.ZipFile(clean, 'w', zipfile.ZIP_DEFLATED) as z:
+        files = [os.path.join(d, f) for d, _, fs in os.walk(x) for f in fs]
+        for f in sorted(files, key=lambda f: (not f.endswith('[Content_Types].xml'), f)): z.write(f, os.path.relpath(f, x))
+    shutil.rmtree(x, ignore_errors=True)
+    pdfdir = os.path.join(WORK, 'pdf'); os.makedirs(pdfdir, exist_ok=True)
+    subprocess.run(['soffice', '--headless', f'-env:UserInstallation=file://{WORK}/lo_pages', '--convert-to', 'pdf', '--outdir', pdfdir, clean],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
+    png = os.path.join(WORK, 'png'); os.makedirs(png, exist_ok=True)
+    subprocess.run(['pdftocairo', '-png', '-scale-to', '2000', os.path.join(pdfdir, ID + '.pdf'), png + '/p'], check=True, timeout=900)
+    shots = sorted(glob.glob(png + '/p-*.png'), key=lambda f: int(f.rsplit('-', 1)[1][:-4])); n = len(shots)
+    skip = {int(s) for s in OPTS.get('skip') or [] if str(s).isdigit()}
+    keep = [k for k in range(1, n + 1) if k not in skip] or list(range(1, n + 1))
+    out = os.path.join(ROOT, 'img/work', ID); os.makedirs(out, exist_ok=True)
+    for i, k in enumerate(keep, 1):
+        im = Image.open(shots[k - 1]).convert('RGB'); s_ = min(1, 1400 / im.width, 3400 / im.height)  # the panel's size for a page
+        if s_ < 1: im = im.resize((round(im.width * s_), round(im.height * s_)), Image.LANCZOS)
+        im.save(f'{out}/{i}.webp', quality=82, method=6)
+    cov = card_cover(Image.open(shots[keep[0] - 1]).convert('RGB'), cat)
+    cov.save(out + '/cover.webp', quality=80, method=6)
+    k_ = min(1, 300 / max(cov.size)); cov.resize((round(cov.width * k_), round(cov.height * k_)), Image.LANCZOS).save(out + '/orb.webp', quality=82, method=6)
+    k_ = min(1, 440 / cov.height); (cov.resize((round(cov.width * k_), round(cov.height * k_)), Image.LANCZOS) if k_ < 1 else cov).save(out + '/mid.webp', quality=82, method=6)
+    if os.path.exists(out + '/cover.avif'): os.remove(out + '/cover.avif')
+    print(ID, n, 'pages, keeping', keep, round(time.time() - t0), 's', flush=True)
+    patch = {'versions': {ID: int(time.time() * 1000)}, 'works': {ID: {'set': {'pages': len(keep)}, 'unset': ['wait', 'use', 'chk']}},
+             'remove_pages': {ID: len(keep)}, 'floaters': [ID]}
+    json.dump(patch, open(PATCH, 'w'))
+
+
 if __name__ == '__main__':
-    main()
+    if PPTX.lower().endswith('.docx') or OPTS.get('kind') == 'docx': main_doc()
+    else: main()

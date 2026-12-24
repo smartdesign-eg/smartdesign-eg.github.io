@@ -443,6 +443,7 @@ const JS_TEXTS={
 
 /* ---------- small helpers ---------- */
 const IC={
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   up:'<path d="M12 19V5M5 12l7-7 7 7"/>', down:'<path d="M12 5v14M19 12l-7 7-7-7"/>', top:'<path d="M5 4h14M12 20V9M6 14l6-6 6 6"/>', bottom:'<path d="M5 20h14M12 4v11M6 10l6 6 6-6"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', swap:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
@@ -844,10 +845,12 @@ const TEAMHEAD=/^(?:student'?s?\s*names?|names?|prepared\s*by|presented\s*by|mad
 function suggestNames(texts){
   const names=new Map(), ids=new Set(), docs=new Set();
   const tidy=s0=>String(s0).replace(/[\s\u200e\u200f]+/g," ").replace(/^[\s:：\-–—|•·.,،()\d]+|[\s:：\-–—|•·.,،()]+$/g,"").replace(/^(?:\d+\s*[-.)]\s*)/,"").trim();
-  const nameLike=s=>{if(s.length<5||s.length>60||/\d|https?:|www\.|@/.test(s))return false;const n=s.split(" ").length;return n>=2&&n<=6&&!NAME_STOP.test(s)};
+  const nameLike=s=>{if(s.length<5||s.length>60||/\d|https?:|www\.|@/.test(s))return false;const n=s.split(" ").length;return n>=2&&n<=6&&!NAME_STOP.test(s)&&!/\b(ID|Code|Number|No|Level|Section|Year|Seat)\b|رقم|الرقم|كود|الكود|الفرقة|المستوى|السكشن/i.test(s)};  // a label such as "Academic ID" is not a name
   // a person's name, not a sentence: every English word starts with a capital, an Arabic one has no punctuation
   const looksName=s0=>{const s=tidy(s0);return nameLike(s)&&(/^(?:[A-Z][A-Za-z'’_\-]*\.?\s+){1,5}[A-Z][A-Za-z'’_\-]*$/.test(s)||/^[\u0600-\u06FF]+(?:\s+[\u0600-\u06FF]+){1,5}$/.test(s))};
-  const add=(s0,w)=>{const s=tidy(s0);if(!nameLike(s))return;names.set(s,Math.max(names.get(s)||0,w))};
+  // a label left in front of the name («الطالبة: إيمان…», "Student: Ahmed…") stays as it is: only the name after it is taken
+  const unlabel=s0=>String(s0).replace(/^.*[:：]\s*/,"").replace(/^(?:الطالب[ةه]?|الطلاب|الطالبات|student|students|name)\s+/i,"");
+  const add=(s0,w)=>{const s=tidy(unlabel(s0));if(!nameLike(s))return;names.set(s,Math.max(names.get(s)||0,w))};
   const addName=(s0,w)=>{if(looksName(s0))add(s0,w)};
   const doc=s0=>{const s=tidy(s0).replace(/^(?:dr|prof|eng)\.?\s+|^د\s*[\/.]\s*|^(?:ال)?دكتور[ةه]?\s+|^أ\s*\.\s*د\s*[\/.]?\s*/i,"").trim();if(s.length>=3)docs.add(s)};
   const TTL=/(?:\b(?:dr|prof|eng)\.?\s+|(?:^|\s)د\s*[\/.]\s*|دكتور[ةه]?\s+|الدكتور[ةه]?\s+|أ\s*\.\s*د\s*[\/.]?\s*)([A-Za-z\u0600-\u06FF][A-Za-z\u0600-\u06FF.'’\- ]{2,50})/gi;
@@ -890,8 +893,8 @@ async function readDeck(file){
   return Object.assign({zip,n:order.length,texts},suggestNames(texts));
 }
 // one paragraph: a name becomes Smart Design and an ID 12345678; each run keeps its own look (the same rule as the video tool)
-function swapNames(p,olds){
-  const ts=[...p.getElementsByTagNameNS(NSA,"t")], full=ts.map(t=>t.textContent).join("");
+function swapNames(p,olds,ns=NSA){
+  const ts=[...p.getElementsByTagNameNS(ns,"t")], full=ts.map(t=>t.textContent).join("");
   if(!full.trim()) return false;
   const low=full.toLowerCase(), spans=[], free=(a,b)=>!spans.some(([s0,e])=>a<e&&b>s0);
   for(const o of olds){const ol=o.toLowerCase();let k=0;while((k=low.indexOf(ol,k))>=0){if(free(k,k+o.length))spans.push([k,k+o.length,/\d{6,}/.test(o)?o.replace(/\d{6,}/g,"12345678"):"Smart Design"]);k+=o.length}}
@@ -904,7 +907,7 @@ function swapNames(p,olds){
   for(const [s0,e,neu] of merged.slice().reverse()){let first=true;pos.forEach(([a0,a1],i)=>{if(a1<=s0||a0>=e)return;const lo=Math.max(s0,a0)-a0,hi=Math.min(e,a1)-a0;nt[i]=nt[i].slice(0,lo)+(first?neu:"")+nt[i].slice(hi);first=false})}
   ts.forEach((t,i)=>t.textContent=nt[i]);
   const AR=/[\u0600-\u06FF]/;
-  if(AR.test(full)&&!AR.test(nt.join(""))){ // an Arabic name was right-aligned: Smart Design keeps the same right edge
+  if(ns===NSA&&AR.test(full)&&!AR.test(nt.join(""))){ // an Arabic name was right-aligned: Smart Design keeps the same right edge
     let pPr=[...p.children].find(x=>x.localName==="pPr");
     if(!pPr){pPr=p.ownerDocument.createElementNS(NSA,"a:pPr");p.insertBefore(pPr,p.firstChild)}
     pPr.setAttribute("algn","r");pPr.removeAttribute("rtl");
@@ -927,6 +930,44 @@ async function cleanDeck(zip,names){
   }
   return zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6},mimeType:"application/vnd.openxmlformats-officedocument.presentationml.presentation"});
 }
+// a Word file: its words read here (by page where Word marked them), and the names written over here before it leaves the phone
+const NSW="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+async function readDoc(file){
+  const Z=await jszip(), zip=await Z.loadAsync(file), f=zip.file("word/document.xml"); if(!f) throw new Error("not docx");
+  const d=new DOMParser().parseFromString(await f.async("string"),"application/xml"), pages=[[]];
+  for(const p of d.getElementsByTagNameNS(NSW,"p")){
+    if(p.getElementsByTagNameNS(NSW,"lastRenderedPageBreak").length&&pages[pages.length-1].length) pages.push([]);
+    const t=[...p.getElementsByTagNameNS(NSW,"t")].map(x=>x.textContent).join("").replace(/\s+/g," ").trim(); if(t) pages[pages.length-1].push(t);
+    if([...p.getElementsByTagNameNS(NSW,"br")].some(b=>b.getAttributeNS(NSW,"type")==="page")&&pages[pages.length-1].length) pages.push([]);
+  }
+  const texts=pages.filter(x=>x.length);
+  return Object.assign({zip,n:texts.length,texts,kind:"docx"},suggestNames(texts));
+}
+async function cleanDoc(zip,names){
+  const olds=[...new Set(names.map(x=>String(x).replace(/\s+/g," ").trim()).filter(x=>x.length>=3))].sort((a,b)=>b.length-a.length);
+  const P=new DOMParser(), S=new XMLSerializer();
+  for(const path of Object.keys(zip.files)){
+    if(!/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/.test(path)) continue;
+    let x=await zip.file(path).async("string");
+    x=x.replace(/( w:author=")[^"]*(")/g,"$1Smart Design$2").replace(/( w:initials=")[^"]*(")/g,"$1SD$2"); // who made a tracked change or a comment
+    const d=P.parseFromString(x,"application/xml");
+    if(d.getElementsByTagName("parsererror").length) continue;
+    for(const p of [...d.getElementsByTagNameNS(NSW,"p")]) swapNames(p,olds,NSW);
+    zip.file(path,(x.match(/^<\?xml[^>]*\?>\s*/)||['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'])[0]+S.serializeToString(d));
+  }
+  const core=zip.file("docProps/core.xml");
+  if(core){const x=await core.async("string");zip.file("docProps/core.xml",x.replace(/(<(dc:creator|cp:lastModifiedBy)>)[^<]*(<\/\2>)/g,"$1Smart Design$3"))}
+  return zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6},mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+// a file the panel can't turn into pages here: what to save it as instead
+const notTaken=f=>{const n=(f.name||"").toLowerCase();
+  if(/\.docx$/.test(n)) return "ملف الوورد بيترفع من زرار «ملف وورد» فوق الصور.";
+  if(/\.(doc|rtf|odt|pages|wps)$/.test(n)) return "الملف ده نوع قديم أو من برنامج تاني. احفظه من Word بصيغة docx (أو PDF) وارفعه تاني.";
+  if(/\.(ppt|odp|key|pps|ppsx)$/.test(n)) return "الملف ده بريزنتيشن من نوع تاني. احفظه من PowerPoint بصيغة pptx وارفعه في قسم «بريزنتيشن».";
+  if(/\.(heic|heif)$/.test(n)||/heic|heif/.test(f.type||"")) return "صور HEIC من الآيفون مش بتفتح هنا. صدّرها JPG وجرّب تاني.";
+  if(/\.(mov|mp4|m4v|webm|3gp|avi|mkv)$/.test(n)||/^video\//.test(f.type||"")) return "ده فيديو: ارفعه في قسم «فيديوهات»، أو كفيديو العرض في البريزنتيشن.";
+  if(/\.(zip|rar|7z)$/.test(n)) return "الملفات المضغوطة مش بتترفع. افتحها على الموبايل وارفع الملفات اللي جواها.";
+  return "الملف «"+f.name+"» مش صورة ولا PDF ينفع يتفتح.";};
 // the deck goes to a side branch of its own (never to the published site); GitHub makes the pages and the video, then deletes it.
 // The repository can be read by anyone, so what goes there is the deck with the names already written over here, and no list of the names or the file's own name
 async function sendDecks(){
@@ -936,7 +977,7 @@ async function sendDecks(){
     busy(`ببعت البوربوينت (${++k} من ${decks.size})…`);
     const b1=await gh(`${R}/git/blobs`,{method:"POST",body:{content:await base64(d.blob),encoding:"base64"}});
     const b2=await gh(`${R}/git/blobs`,{method:"POST",body:{content:JSON.stringify(d.opts),encoding:"utf-8"}});
-    const tree=await gh(`${R}/git/trees`,{method:"POST",body:{base_tree:c.tree.sha,tree:[{path:`_decks/${id}.pptx`,mode:"100644",type:"blob",sha:b1.sha},{path:`_decks/${id}.json`,mode:"100644",type:"blob",sha:b2.sha}]}});
+    const tree=await gh(`${R}/git/trees`,{method:"POST",body:{base_tree:c.tree.sha,tree:[{path:`_decks/${id}.${d.ext||"pptx"}`,mode:"100644",type:"blob",sha:b1.sha},{path:`_decks/${id}.json`,mode:"100644",type:"blob",sha:b2.sha}]}});
     const cm=await gh(`${R}/git/commits`,{method:"POST",body:{message:"لوحة التحكم: بوربوينت يتعمل له صفحات وفيديو: "+d.name,tree:tree.sha,parents:[r.object.sha]}});
     try{await gh(`${R}/git/refs`,{method:"POST",body:{ref:`refs/heads/deck/${id}`,sha:cm.sha}})}
     catch(e){if(e.status!==422)throw e;await gh(`${R}/git/refs/heads/deck/${id}`,{method:"PATCH",body:{sha:cm.sha,force:true}})}
@@ -1177,7 +1218,7 @@ async function filesToPages(list,label){
       if(isPdf(f)){const pages=await pdfPages(f,(a,b)=>busy(`بحوّل الـ PDF لصور: صفحة ${a} من ${b}…`));
         for(const c of pages){const b=await toPage(c);if(c.sdLines&&c.sdLines.length){const k=Math.min(1,1400/c.width,3400/c.height);b.sdLines=k===1?c.sdLines:c.sdLines.map(l=>Object.assign({},l,{y:l.y*k,h:l.h*k,x0:l.x0*k,x1:l.x1*k,map:l.map.map(m=>({at:m.at,it:Object.assign({},m.it,{x:m.it.x*k,y:m.it.y*k,w:m.it.w*k,h:m.it.h*k})}))}));b.sdW=c.width*k}out.push(b)}}
       else out.push(await toPage(await decode(f)));
-    }catch(e){busy("");toast(/heic|heif/i.test(f.type+f.name)?"صور HEIC من الآيفون مش بتفتح هنا. صدّرها JPG وجرّب تاني.":"الملف «"+f.name+"» مش صورة ولا PDF ينفع يتفتح.");throw e}
+    }catch(e){busy("");toast(notTaken(f));throw e}
   }
   busy(""); return out;
 }
@@ -1399,7 +1440,7 @@ function drawWork(e){
     parts.push(h("h3",{class:"part"},"الفيديو"),h("div",{class:"media"},icon("film"),h("p",{},e.video?"فيديو جديد: "+e.video.name+" ("+mb(e.video.size)+")":has?"الفيديو الحالي هيفضل زي ما هو.":"لسه مفيش فيديو."),
       h("button",{class:"ib gold",type:"button",onclick:async()=>{const [f]=await pickFiles("video/mp4,video/*",false);if(f&&okVideo(f)){e.video=f;redraw()}}},icon("swap"),has?"بدّل الفيديو":"اختار فيديو")),h("p",{class:"lead"},"MP4 من موبايلك أو الكمبيوتر. صورة الكارت بتتعمل لوحدها من الفيديو."));
   }else{
-    if(e.cat==="slides") parts.push(...deckPart(e));
+    if(e.cat==="slides") parts.push(...deckPart(e)); else if(e.kind==="plain") parts.push(...docPart(e));
     if(e.deck||(e.w&&e.w.wait)){$("edb").replaceChildren(...parts);return}
     parts.push(h("h3",{class:"part"},"الصور"));
     if(e.kind!=="plain"){const from=[...new Set(e.items.map(i=>i.folder))].flatMap(f=>D.WORKS.filter(x=>x.id===f||x.src===f&&x.parts).map(x=>x.ar));
@@ -1426,7 +1467,9 @@ function drawWork(e){
   }
   $("edb").replaceChildren(...parts);
 }
-function deckPart(e,inTeam){
+function deckPart(e,inTeam,kind){
+  const doc=kind==="docx"||(e.deck&&e.deck.kind==="docx");
+  if(doc) return docPart(e);
   const d=e.deck, out=[h("h3",{class:"part"},inTeam?"البريزنتيشن (اختياري)":"البوربوينت (الأسهل)")];
   const pick=async()=>{const [f]=await pickFiles(".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation",false);if(!f)return;
     if(!/\.pptx$/i.test(f.name)) return toast("اختار ملف PowerPoint بامتداد pptx. لو الملف ppt قديم، احفظه pptx من PowerPoint الأول.");
@@ -1451,6 +1494,32 @@ function deckPart(e,inTeam){
   out.push(field("شرايح متتعرضش (اختياري)",inputT(d.skip,v=>d.skip=v,"مثال: 2، 17","ltr"),"اكتب أرقام الشرايح اللي مش عايزها تظهر، زي شريحة فيها صور ناس حقيقيين."));
   return out;
 }
+function docPart(e){
+  const d=e.deck, out=[h("h3",{class:"part"},"ملف وورد (اختياري)")];
+  const pick=async()=>{const [f]=await pickFiles(".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",false);if(!f)return;
+    if(!/\.docx$/i.test(f.name)) return toast(notTaken(f));
+    if(f.size>90*1048576) return toast("الملف أكبر من 90 ميجا، وGitHub مش هيقبله. صغّر الصور اللي فيه وجرّب تاني.");
+    try{busy("بقرا ملف الوورد…");const r=await readDoc(f);e.deck={kind:"docx",file:f,zip:r.zip,n:r.n,names:r.names,docs:r.docs||[],ids:r.ids,extra:"",skip:""};
+      if(!e.ar.trim()&&!e.en.trim()){const nw=new Set(r.names.filter(x=>x.on).flatMap(x=>x.s.toLowerCase().split(/\s+/)));e.en=f.name.replace(/\.docx$/i,"").split(/[\s_\-]+/).filter(x=>x&&!nw.has(x.toLowerCase())&&!/^\d+$/.test(x)).join(" ")}
+      redraw()}
+    catch(x){console.error(x);toast("معرفتش أفتح الملف ده كـ Word. افتحه في Word واحفظه docx من تاني، أو احفظه PDF وارفعه تحت.")}finally{busy("")}};
+  if(!d){
+    const waiting=e.w&&(e.w.wait||deckInfo.list.has(e.w.id));
+    out.push(h("div",{class:"media"},icon("file"),h("p",{},waiting?"ملف الوورد بيتعمل دلوقتي على GitHub: الصفحات والكارت. بياخد كام دقيقة.":"ارفع ملف الوورد (.docx)، وصفحاته والكارت بيتعملوا لوحدهم بعد «نشر». أسامي الطلبة بتتكتب Smart Design هنا على جهازك قبل ما يتبعت."),
+      h("button",{class:"ib gold",type:"button",onclick:pick},icon("plus"),waiting?"ارفعه تاني":"اختار ملف الوورد")));
+    if(!e.w||!waiting) out.push(h("p",{class:"lead"},"أو ضيف الصفحات كصور أو PDF تحت."));
+    return out;
+  }
+  out.push(h("div",{class:"media"},icon("file"),h("p",{},d.file.name+" · "+mb(d.file.size)),h("button",{class:"ib red",type:"button",onclick:()=>{e.deck=null;redraw()}},icon("x"),"شيله")));
+  out.push(h("p",{class:"note"},"الأسامي دي هتتكتب Smart Design في نفس مكانها، وأي رقم ID هيتكتب 12345678، وكل الصفحات هتفضل زي ما هي. ده بيتعمل هنا على جهازك قبل ما الملف يتبعت. بعد النشر بص على الصفحات، لأن الخطوط ممكن تفرق شوية عن Word."));
+  if(d.names.length) out.push(h("div",{class:"chips"},d.names.map(x=>h("button",{type:"button",class:x.on?"on":"",onclick:()=>{x.on=!x.on;redraw()}},h("bdi",{},x.s)))),h("small",{class:"muted"},"دوس على الاسم عشان تختاره أو تشيله. المختار بس هو اللي هيتشال."));
+  else out.push(h("p",{class:"muted"},"ملقتش أسامي واضحة في الملف. لو فيه، اكتبها تحت."));
+  out.push(field("أسامي تانية تتشال (كل اسم في سطر)",h("textarea",{rows:"3",dir:"auto",placeholder:"مثال: Ahmed Mohamed Ali",oninput:x=>d.extra=x.target.value},d.extra)));
+  if(d.ids.length) out.push(h("p",{class:"muted",dir:"auto"},"أرقام ID اتلقت وهتتكتب 12345678: "+d.ids.join("، ")));
+  if(d.docs&&d.docs.length) out.push(h("p",{class:"muted",dir:"auto"},"اسم الدكتور هيفضل زي ما هو: "+d.docs.join("، ")));
+  out.push(field("صفحات متتعرضش (اختياري)",inputT(d.skip,v=>d.skip=v,"مثال: 2، 7","ltr"),"اكتب أرقام الصفحات اللي مش عايزها تظهر."));
+  return out;
+}
 function okVideo(f){
   if(f.size>95*1048576){toast("الفيديو أكبر من 95 ميجا، وGitHub مش هيقبله. صغّره وجرّب تاني.");return false}
   if(f.size>30*1048576) toast("الفيديو كبير ("+mb(f.size)+")، فهيتقل على الموقع. لو تقدر صغّره.");
@@ -1459,7 +1528,7 @@ function okVideo(f){
 async function saveWork(e){
   if(!e.ar.trim()&&!e.en.trim()) return toast("اكتب اسم للشغل.");
   if(e.isVideo&&!e.w&&!e.video) return toast("اختار الفيديو.");
-  if(!e.isVideo&&!e.deck&&!(e.w&&e.w.wait)&&e.kind==="plain"&&!e.items.length) return toast("ضيف صورة واحدة على الأقل، أو بوربوينت.");
+  if(!e.isVideo&&!e.deck&&!(e.w&&e.w.wait)&&e.kind==="plain"&&!e.items.length) return toast("ضيف صورة واحدة على الأقل، أو PDF، أو ملف وورد أو بوربوينت.");
   busy("بحفظ…");
   try{
     const isNew=!e.w, w=e.w||{id:newId(e.en||e.ar),cat:e.cat};
@@ -1471,10 +1540,12 @@ async function saveWork(e){
     if(e.deck){
       const d=e.deck, names=[...d.names.filter(x=>x.on).map(x=>x.s),...d.extra.split("\n").map(x=>x.trim()).filter(Boolean)];
       const skip=[...new Set((d.skip.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=d.n))];
-      if(skip.length>=d.n) throw new Error("كده كل الشرايح متشالة");
-      busy("بشيل الأسامي من البوربوينت…");
-      const blob=await cleanDeck(d.zip,names);
-      decks.set(w.id,{blob,name:w.ar,opts:{skip}}); deckDels.delete(w.id);
+      if(d.kind!=="docx"&&skip.length>=d.n) throw new Error("كده كل الشرايح متشالة");
+      const doc=d.kind==="docx";
+      busy(doc?"بكتب Smart Design مكان الأسامي في ملف الوورد…":"بشيل الأسامي من البوربوينت…");
+      const blob=doc?await cleanDoc(d.zip,names):await cleanDeck(d.zip,names);
+      if(doc&&d.n&&skip.length>=d.n) throw new Error("كده كل الصفحات متشالة");
+      decks.set(w.id,{blob,name:w.ar,ext:doc?"docx":"pptx",opts:doc?{skip,kind:"docx",cat:w.cat}:{skip}}); deckDels.delete(w.id);
       if(isNew){w.wait=true;delete w.pages;delete w.use}
       delete w.show;
     }else if(e.isVideo){
@@ -1509,7 +1580,7 @@ async function saveWork(e){
     const needs=x=>x.parts?Object.values(x.parts).map(l=>ref(x,l[0]).path).some(p=>touched.has(p)):!!(refsOf(x)[0]&&touched.has(refsOf(x)[0].path));
     if(!e.isVideo&&!e.deck&&!w.wait&&ownFirst) await makeCover(w);
     for(const x of D.WORKS){ if(x.video||(x===w&&ownFirst)) continue; if(needs(x)) await makeCover(x) }
-    change((isNew?"new:":"edit:")+w.id,(isNew?"اتضاف: ":"اتعدّل: ")+w.ar+(e.deck?" (بوربوينت، الفيديو بيتعمل بعد النشر)":""));
+    change((isNew?"new:":"edit:")+w.id,(isNew?"اتضاف: ":"اتعدّل: ")+w.ar+(e.deck?(e.deck.kind==="docx"?" (وورد، الصفحات بتتعمل بعد النشر)":" (بوربوينت، الفيديو بيتعمل بعد النشر)"):""));
     cat=w.cat; $("ed").close(); render(); toast("اتحفظ. دوس «نشر» تحت عشان يظهر للناس.");
   }catch(x){console.error(x);toast(x.status!=null?why(x):"معرفتش أحفظ: "+x.message)}
   finally{busy("")}
@@ -1596,7 +1667,7 @@ async function saveTeam(e){
     if(e.dk.deck){
       const d=e.dk.deck, names=[...d.names.filter(x=>x.on).map(x=>x.s),...d.extra.split("\n").map(x=>x.trim()).filter(Boolean)];
       const skip=[...new Set((d.skip.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=d.n))];
-      if(skip.length>=d.n) throw new Error("كده كل الشرايح متشالة");
+      if(d.kind!=="docx"&&skip.length>=d.n) throw new Error("كده كل الشرايح متشالة");
       let dw=e.dk.w; if(!dw&&secOf("slides")){dw={id:newId(w.en||w.ar),cat:"slides",ar:w.ar,en:w.en,wait:true};first("slides",dw);pieces.push(dw)}
       if(dw){busy("بشيل الأسامي من البوربوينت…");decks.set(dw.id,{blob:await cleanDeck(d.zip,names),name:dw.ar,opts:{skip}});deckDels.delete(dw.id);w.deck=dw.id;deckNote=" (البريزنتيشن بيتعمل بعد النشر)"}
     }else if(e.dk.w&&e.dk.keep) w.deck=e.dk.w.id; else delete w.deck;
