@@ -35,7 +35,7 @@ const ORDER = {
 const VERSIONS = {
   "brochure-onswik": 1797707100000,
   "onswik": 1797707000000,
-  "home/research": 1797782290716,
+  "home/research": 1798137481166,
   "home/posters": 1798130222805,
   "home/flyers": 1798130222805,
   "home/brochures": 1798130222805,
