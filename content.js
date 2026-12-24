@@ -1,4 +1,4 @@
-// آخر نشر من لوحة التحكم: 2026-12-20T15:57:26.486Z
+// آخر نشر من لوحة التحكم: 2026-12-24T16:11:38.803Z
 /* ============================================================
    ده الملف الوحيد اللي بتعدل فيه
    ============================================================ */
@@ -79,7 +79,12 @@ const VERSIONS = {
   "site/share": 1797699591612,
   "site/icon": 1797699591612,
   "high-dam": 1797699591612,
-  "myasthenia-gravis": 1797782193376
+  "myasthenia-gravis": 1797782193376,
+  "team-brufen": 1798128694526,
+  "poster-brufen": 1798128694747,
+  "flyer-brufen": 1798128694894,
+  "brochure-brufen": 1798128695022,
+  "cards-brufen": 1798128695157
 };
 
 // 4) الأعمال — الترتيب هنا هو ترتيب الظهور في الموقع
@@ -96,6 +101,7 @@ const VERSIONS = {
 //    الفيديو بيتكتب له video: true وملفه في فولدر video باسم id.mp4
 const WORKS = [
   // ── شغل تيم كامل ──
+  { id: "team-brufen", cat: "team", parts: { poster: [1], flyer: [2], brochure: [3, 4], cards: [5] }, ar: "بروفين", en: "Brufen" },
   { id: "team-onswik", cat: "team", src: "onswik", parts: { poster: [1], flyer: [2], brochure: [3, 4], cards: [5] }, ar: "Onswik", en: "Onswik", arNote: "بوستر، فلاير، بروشور، كارت شكر", enNote: "Poster, flyer, brochure, thank-you card" },
   { id: "team-foundayo", cat: "team", src: "foundayo", parts: { poster: [4], flyer: [2], brochure: [3], photopoint: [1], stickers: ["foundayo-stickers/1"] }, ar: "Foundayo", en: "Foundayo", arNote: "بوستر، فلاير، بروشور، فوتو بوينت، ستيكرات", enNote: "Poster, flyer, brochure, photo point, stickers" },
   { id: "team-hbv", cat: "team", src: "hbv", parts: { poster: [6], flyer: [1], cards: [2, 3, 4, 5] }, ar: "Hepatitis B", en: "Hepatitis B", arNote: "بوستر، فلاير، كروت عربي وإنجليزي", enNote: "Poster, flyer, cards in Arabic and English" },
@@ -105,6 +111,7 @@ const WORKS = [
   { id: "team-pertussis", cat: "team", src: "pertussis", parts: { poster: [3], flyer: [2, 1], cards: [4] }, ar: "Bordetella pertussis", en: "Bordetella pertussis", arNote: "بوستر، فلايرين A4، كارت شكر", enNote: "Poster, two A4 flyers, thank-you card" },
 
   // ── بوسترات ──
+  { id: "poster-brufen", cat: "posters", src: "team-brufen", use: [1], ar: "بروفين", en: "Brufen" },
   { id: "onswik", cat: "posters", use: [1], ar: "Onswik", en: "Onswik" },
   { id: "hbv", cat: "posters", use: [6], ar: "Hepatitis B", en: "Hepatitis B" },
   { id: "zika", cat: "posters", use: [1], ar: "Zika Virus", en: "Zika Virus" },
@@ -182,6 +189,7 @@ const WORKS = [
   { id: "penicillin-v", cat: "slides", pages: 8, ar: "Penicillin V", en: "Penicillin V" },
 
   // ── فلاير A4 ──
+  { id: "flyer-brufen", cat: "flyers", src: "team-brufen", use: [2], ar: "بروفين", en: "Brufen" },
   { id: "flyer-onswik", cat: "flyers", src: "onswik", use: [2], ar: "Onswik", en: "Onswik" },
   { id: "hip-tests", cat: "flyers", pages: 1, ar: "Hip Joint Special Tests", en: "Hip Joint Special Tests" },
   { id: "dysmenorrhea", cat: "flyers", pages: 1, ar: "Dysmenorrhea", en: "Dysmenorrhea" },
@@ -197,6 +205,7 @@ const WORKS = [
   { id: "animal-protein", cat: "flyers", pages: 3, ar: "Animal Protein", en: "Animal Protein", arNote: "3 أشكال", enNote: "3 styles" },
 
   // ── بروشورات ──
+  { id: "brochure-brufen", cat: "brochures", src: "team-brufen", use: [3, 4], ar: "بروفين", en: "Brufen" },
   { id: "brochure-onswik", cat: "brochures", src: "onswik", use: [3, 4], ar: "Onswik", en: "Onswik" },
   { id: "brochure-zika", cat: "brochures", src: "zika", use: [2, 3], ar: "Zika Virus", en: "Zika Virus" },
   { id: "brochure-dengue", cat: "brochures", src: "dengue", use: [3, 4], ar: "Dengue Fever", en: "Dengue Fever" },
@@ -216,6 +225,7 @@ const WORKS = [
   { id: "fluconazole", cat: "brochures", pages: 2, ar: "Fluconazole", en: "Fluconazole" },
 
   // ── كروت ──
+  { id: "cards-brufen", cat: "cards", src: "team-brufen", use: [5], ar: "كروت بروفين", en: "Brufen cards" },
   { id: "card-onswik", cat: "cards", src: "onswik", use: [5], ar: "كارت شكر Onswik", en: "Onswik thank-you card" },
   { id: "thank-you-nmu", cat: "cards", pages: 1, ar: "كروت شكر PharmD", en: "PharmD thank-you cards" },
   { id: "card-hbv", cat: "cards", src: "hbv", use: [2, 3, 4, 5], ar: "كروت توعية Hepatitis B", en: "Hepatitis B awareness cards" },
