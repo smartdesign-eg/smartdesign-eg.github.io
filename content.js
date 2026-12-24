@@ -71,7 +71,7 @@ const VERSIONS = {
   "dental": 1798131995785,
   "organic-farming": 1798131995785,
   "home/team": 1798130222805,
-  "home/slides": 1797705649769,
+  "home/slides": 1798132035286,
   "home/labels": 1797691012619,
   "home/boxes": 1797691012619,
   "home/video": 1797691012619,
