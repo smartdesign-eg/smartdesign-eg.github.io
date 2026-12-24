@@ -757,7 +757,11 @@ if(matchMedia("(hover:none)").matches){
 // a home tile's sweep and turning edge run only while the tile is near the screen
 if(farSeen) all(".tile").forEach(t=>farSeen.observe(t));
 // every part with loops (the header, the moving strip, the order box, the contact band) rests while it is off screen
-if("IntersectionObserver" in window){const rest=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("off",!e.isIntersecting)),{rootMargin:"80px 0px"});document.querySelectorAll(".hero,.work,.stats,.reel,.how,.talk,.foot").forEach(x=>rest.observe(x))}
+// they wake well before they come into view (more than half a screen ahead) and in a quiet moment between frames, so the work of starting
+// their loops again never lands on a frame while the page moves under the finger
+const restIdle=window.requestIdleCallback?(f=>requestIdleCallback(f,{timeout:300})):(f=>setTimeout(f,60)), restWant=new Map();
+const restSet=(x,off)=>{const had=restWant.has(x);restWant.set(x,off);if(had)return;restIdle(()=>{const v=restWant.get(x);restWant.delete(x);if(x.classList.contains("off")!==v)x.classList.toggle("off",v)})};
+if("IntersectionObserver" in window){const rest=new IntersectionObserver(es=>es.forEach(e=>restSet(e.target,!e.isIntersecting)),{rootMargin:"70% 0px"});document.querySelectorAll(".hero,.work,.stats,.reel,.how,.talk,.foot").forEach(x=>rest.observe(x))}
 
 /* ---------- what people say: a strip of chats that flows by itself like «من شغلنا», the one passing the middle lit up ---------- */
 {
@@ -792,7 +796,7 @@ if("IntersectionObserver" in window){const rest=new IntersectionObserver(es=>es.
         tr.classList.remove("hold");if(rate<0&&an.currentTime<w*dur+50)an.currentTime+=dur;an.play();an.updatePlaybackRate?an.updatePlaybackRate(rate):an.playbackRate=rate;clearTimeout(glide.t);glide.t=setTimeout(()=>{an.updatePlaybackRate?an.updatePlaybackRate(1):an.playbackRate=1;an.play()},w*dur/6)};
       $("says-prev").onclick=()=>glide(lang==="ar"?1:-1); $("says-next").onclick=()=>glide(lang==="ar"?-1:1);
     }
-    if("IntersectionObserver" in window) new IntersectionObserver(([e])=>box.classList.toggle("off",!e.isIntersecting)).observe(box);
+    if("IntersectionObserver" in window) new IntersectionObserver(([e])=>restSet(box,!e.isIntersecting),{rootMargin:"70% 0px"}).observe(box);
   }
 }
 
