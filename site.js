@@ -185,7 +185,7 @@ function show(w,cover,list,d){
   const many=!!ring&&ring.length>1&&at>-1; $("prev").hidden=$("next").hidden=!many; $("count").textContent=many?(at+1)+" / "+ring.length:"";
   // opened again while it was still fading away (the arrows still work then): it stays, with its place in the history back
   const back=!!shut.t; box.classList.remove("closing"); clearTimeout(shut.t); shut.t=0;
-  document.documentElement.style.overflow="hidden"; document.documentElement.classList.add("vopen");
+  document.documentElement.classList.add("vopen");
   if(!box.open||back){ if(!box.open) box.showModal();
     // a step left in the history by a viewer that closed by itself is used again, so no step is added on top of it
     if(spare&&history.state&&history.state.view&&!back) spare=false; else { spare=false; history.pushState({view:1},"") } }
@@ -220,7 +220,7 @@ function show(w,cover,list,d){
   view.scrollTop=0; view.focus({preventScroll:true});
 }
 function shut(){
-  see.disconnect(); ring=null; document.documentElement.style.overflow=""; document.documentElement.classList.remove("vopen");
+  see.disconnect(); ring=null; document.documentElement.classList.remove("vopen");
   if(!box.open||calm.matches){ view.replaceChildren(); if(box.open) box.close(); return }
   // the viewer fades away before it closes
   box.classList.add("closing"); shut.t=setTimeout(()=>{ shut.t=0; box.classList.remove("closing"); if(box.open) box.close(); view.replaceChildren() },190);
@@ -279,7 +279,7 @@ box.oncancel=e=>{e.preventDefault();history.back()};
 // next design opened uses it again (no history.back() here, so nothing can arrive late and catch the next design)
 box.addEventListener("close",()=>{
   const html=document.documentElement; if(!html.classList.contains("vopen")) return;   // closed the usual way: shut() already let the page go
-  see.disconnect(); ring=null; html.style.overflow=""; html.classList.remove("vopen");
+  see.disconnect(); ring=null; html.classList.remove("vopen");
   box.classList.remove("closing"); clearTimeout(shut.t); shut.t=0; view.replaceChildren();
   spare=!!(history.state&&history.state.view);
 });
@@ -290,9 +290,8 @@ history.scrollRestoration="manual";
 addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(a) fresh=!a.classList.contains("back")},true);
 addEventListener("popstate",()=>{
   if(box.open&&!box.classList.contains("closing")) shut();
-  if(!box.open) spare=false;
-  // a safety net: with no viewer open, nothing keeps the page locked
-  else if(!box.open&&document.documentElement.classList.contains("vopen")){document.documentElement.classList.remove("vopen");document.documentElement.style.overflow=""}
+  // a safety net: with no viewer open, nothing keeps the page's motions paused
+  if(!box.open){ spare=false; document.documentElement.classList.remove("vopen") }
 });
 // a guard on every touch: if no viewer, sheet or chat picture is showing, nothing may keep the page locked or its motions paused,
 // whatever path left it so (and a viewer left half-closed is closed for good)
