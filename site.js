@@ -714,7 +714,28 @@ function belt(){
   const a=pick.filter((_,i)=>i%2===0), b=pick.filter((_,i)=>i%2===1), A=make(a), B=make(b);
   // the run is doubled so the loop never shows a seam
   const fill=(id,items)=>$(id).replaceChildren(...items,...items.map(x=>{const c=x.cloneNode(true);c.tabIndex=-1;c.setAttribute("aria-hidden","true");c.onclick=x.onclick;return c}));
-  let put=false; const mount=()=>{if(put)return;put=true;requestAnimationFrame(()=>{fill("track",A);fill("track2",B)})};
+  // on a touch phone each row is drawn once into one picture (its covers, rounded, with their edge), and only that picture slides:
+  // the phone moves a finished picture and never draws the covers again while they pass (the cards one by one were what made it stutter)
+  const touch=matchMedia("(hover:none)").matches||/[?&]strip=pic/.test(location.search);
+  const drawn=(id,items,list)=>{
+    const H=phone.matches?150:220, G=phone.matches?12:16, R=phone.matches?12:14, ms=items.map(b=>b.firstChild);
+    if(!ms.every(m=>m.complete&&m.naturalWidth)) return false;
+    const ws=ms.map(m=>Math.round(H*m.naturalWidth/m.naturalHeight)), W=ws.reduce((a,b)=>a+b+G,0);
+    const d=Math.min(devicePixelRatio||1,2,4000/W); if(!(d>0)) return false;
+    const c=document.createElement("canvas"); c.width=Math.round(W*d); c.height=Math.round(H*d); c.style.cssText=`width:${W}px;height:${H}px;display:block;flex:none`;
+    const x=c.getContext("2d"); if(!x) return false; x.scale(d,d); x.imageSmoothingQuality="high";
+    const edge=(x0,w)=>{const g=x.createLinearGradient(x0,0,x0+w*.5,H);g.addColorStop(0,"#e6b95e5c");g.addColorStop(.36,"#3fbcb038");g.addColorStop(.62,"#ffffff0d");g.addColorStop(1,"#7b6cf047");return g};
+    const box=(x0,w)=>{x.beginPath();x.roundRect?x.roundRect(x0+.5,.5,w-1,H-1,R):x.rect(x0+.5,.5,w-1,H-1)};
+    let at=0; const spans=[];
+    ms.forEach((m,i)=>{const w=ws[i];x.save();box(at,w);x.clip();x.fillStyle="#123a40";x.fillRect(at,0,w,H);x.drawImage(m,at,0,w,H);x.restore();
+      box(at,w);x.lineWidth=1;x.strokeStyle=edge(at,w);x.stroke();spans.push([at,at+w,list[i],m]);at+=w+G});
+    const c2=c.cloneNode(); c2.getContext("2d").drawImage(c,0,0);
+    for(const k of [c,c2]){k.setAttribute("role","img");k.setAttribute("aria-label",T("reel.title","من شغلنا","From our work"));
+      k.onclick=e=>{const r=k.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,hit=spans.find(([a,b])=>px>=a&&px<=b);if(hit)show(hit[2],hit[3].currentSrc,list)}}
+    const t=$(id); t.style.gap="0"; t.replaceChildren(c,c2); return true;
+  };
+  let put=false; const mount=()=>{if(put)return;put=true;requestAnimationFrame(()=>{
+    if(!(touch&&drawn("track",A,a)&&drawn("track2",B,b))){$("track").style.gap="";$("track2").style.gap="";fill("track",A);fill("track2",B)}})};
   Promise.all(ready).then(mount); setTimeout(mount,8000);
   return mount;
 }
