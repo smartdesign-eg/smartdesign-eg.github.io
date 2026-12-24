@@ -441,6 +441,9 @@ class Move:
                 if c is o or not (x <= cx <= x + w and y <= cy <= y + h) or w * h < ow * oh * 1.2 or w * h > .6 * VW * VH or c['z'] > o['z']: continue
                 if best is None or w * h < best[0]: best = (w * h, pi, pj)
             if best: self.lead[(kind, i, j)] = best[1:]
+        # what comes in alone arrives in reading order (top first), spread over a short stagger
+        ins = sorted((j for kind, _, j in self.items if kind == 'in'), key=lambda j: (B.objs[j]['box'][1], B.objs[j]['z']))
+        self.order = {j: n / max(1, len(ins) - 1) for n, j in enumerate(ins)}
         bgA, bgB = D.bgs[s], D.bgs[s + 1]
         self.same_bg = bgA == bgB and not A.bggif and not B.bggif
         self.same_gif = A.bggif and B.bggif and A.bggif['gif'] == B.bggif['gif']
@@ -467,7 +470,7 @@ class Move:
                 st = mix(SA.get(i, REST), SB.get(j, REST), e)
                 if a['look'] == b['look']:
                     draw(D, cv, a, now, st, 1, clock, A.media_t(i, tA)); continue
-                cf = smooth(u, .3, .7); fo = 1 - smooth(u, .05, .65); fi = smooth(u, .35, .95)  # old words and new words overlap, as in Morph
+                cf = smooth(u, .3, .7); fo = 1 - smooth(u, .02, .46); fi = smooth(u, .5, .96)  # old words go before new words come: the move reads, not a muddle of both
                 if a['g'] == 'text':
                     draw(D, cv, a, now, st, fo, clock, None, lambda p: 'text'); draw(D, cv, b, now, st, fi, clock, None, lambda p: 'text'); continue
                 for p in ('frame', 'whole'):
@@ -482,15 +485,21 @@ class Move:
                     if ta: one(D, cv, a, 'text', now, st, fo, clock)
                     if tb: one(D, cv, b, 'text', now, st, fi, clock)
             elif kind == 'out':
-                k = smooth(u, 0, .85); o = A.objs[i]; L = self.lead.get(it)  # what leaves fades while what comes fades in: the slide is never empty
-                now = carry(o['box'], A.objs[L[0]]['box'], lerp(A.objs[L[0]]['box'], B.objs[L[1]]['box'], e)) if L else scaled(o['box'], 1 - .06 * k)
+                k = smooth(u, 0, .55); o = A.objs[i]; L = self.lead.get(it)  # what leaves goes in the first half, shrinking and drifting away from the middle
+                now = carry(o['box'], A.objs[L[0]]['box'], lerp(A.objs[L[0]]['box'], B.objs[L[1]]['box'], e)) if L else drift(o['box'], 1 - .16 * k, k)
                 draw(D, cv, o, now, SA.get(i, REST), 1 - k, clock, A.media_t(i, tA))
             else:
-                k = smooth(u, .15, 1); o = B.objs[j]; L = self.lead.get(it)
-                now = carry(o['box'], B.objs[L[1]]['box'], lerp(A.objs[L[0]]['box'], B.objs[L[1]]['box'], e)) if L else scaled(o['box'], .94 + .06 * k)
+                k = smooth(u, .42 + .12 * self.order.get(j, 0), 1); o = B.objs[j]; L = self.lead.get(it)  # what comes grows into place in the second half, one after another
+                now = carry(o['box'], B.objs[L[1]]['box'], lerp(A.objs[L[0]]['box'], B.objs[L[1]]['box'], e)) if L else drift(o['box'], .84 + .16 * k, k - 1)
                 draw(D, cv, o, now, SB.get(j, REST), k, clock, None)
         for _, am, op in marks: am.paint_motion(cv, clock, op)
         return cv
+
+def drift(box, k, d):
+    """A box scaled by k and pushed along the line from the slide's middle to its own middle (d: -1..1), so what leaves
+    moves out and what comes moves in, instead of only fading."""
+    x, y, w, h = scaled(box, k); cx, cy = x + w / 2 - VW / 2, y + h / 2 - VH / 2; n = max(1.0, (cx * cx + cy * cy) ** .5)
+    return (x + cx / n * 70 * d, y + cy / n * 70 * d, w, h)
 
 def one(D, cv, o, p, now, st, op, clock):
     if not st['vis'] or p not in o['P']: return
@@ -500,14 +509,18 @@ def one(D, cv, o, p, now, st, op, clock):
 def liven(D, S, deck):
     """A deck whose own motion is too small to notice (a typical slide moves under 1% of the picture once its shapes are in,
     such as a few small dots that pulse) gets the living background on every slide too; its own loops keep playing."""
-    v = []
+    v = []; still = []
     for s, sl in enumerate(S):
         if sl.amb is not None: continue
         t1 = max(0.0, min(D.hold[s] - .7, D.tl[s].length * SLOW + .3)); t2 = t1 + .5
         a = M2.to_video_frame(D, sl.frame(t1, 20 + t1)); b = M2.to_video_frame(D, sl.frame(t2, 20 + t2))
         sa = cv2.resize(a, (320, 180), interpolation=cv2.INTER_AREA).astype(np.int16); sb = cv2.resize(b, (320, 180), interpolation=cv2.INTER_AREA).astype(np.int16)
         v.append(float((np.abs(sa - sb).max(2) > 10).mean()))
+        if v[-1] < .004: still.append(s)
     weak = bool(v) and float(np.median(v)) < .01
+    # a slide that would stand still at the end of its own motion gets the living background, whatever the others do
+    for s in still:
+        if S[s].amb is None: S[s].amb = Ambient(D, s, S[s], deck); S[s].loops = True
     if weak:
         for s, sl in enumerate(S):
             if sl.amb is None: sl.amb = Ambient(D, s, sl, deck); sl.loops = True
@@ -523,6 +536,7 @@ def make(deck, out, stills=None, probe=()):
     def emit(fr):
         nonlocal f_all; enc.stdin.write(fr.tobytes()); f_all += 1
     if stills: os.makedirs(stills, exist_ok=True)
+    changes = []  # where each change between two slides sits in the video, for check.py
     for s in range(N):
         n_hold = round((D.hold[s] + (END if s == N - 1 else 0)) * FPS); last = None
         for f in range(n_hold):
@@ -535,12 +549,13 @@ def make(deck, out, stills=None, probe=()):
         if stills:
             cv2.imwrite(f'{stills}/{s + 1}.png', cv2.cvtColor(M2.to_video_frame(D, S[s].frame(D.hold[s], clock())), cv2.COLOR_RGB2BGR))
         if s + 1 == N: break
-        mv = Move(D, s, S[s], S[s + 1])
+        mv = Move(D, s, S[s], S[s + 1]); changes.append([round(f_all / FPS, 2), round((f_all + n_move) / FPS, 2)])
         for f in range(1, n_move + 1):
             fr = M2.to_video_frame(D, mv.frame(f / (n_move + 1), clock()))
             if (s, f) in probe: cv2.imwrite(f'/tmp/pr_{deck}_{s}_{f}.png', cv2.cvtColor(fr, cv2.COLOR_RGB2BGR))
             emit(fr)
     enc.stdin.close(); enc.wait()
+    import json; json.dump(changes, open(out + '.changes.json', 'w'))
     print(deck, N, 'slides', round(f_all / FPS, 1), 's', round(os.path.getsize(out) / 1024), 'KB', flush=True)
 
 if __name__ == '__main__':

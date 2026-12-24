@@ -225,11 +225,26 @@ def main():
     os.makedirs(os.path.join(ROOT, 'video'), exist_ok=True)
     tmp = os.path.join(WORK, ID + '.mp4')
     morph4.make(ID, tmp)
+    # watched like a person would: a stretch that stands still gets the slow drift; a change that only fades is reported
+    import check, liven_video
+    seen = check.check(tmp, json.load(open(tmp + '.changes.json')))
+    if seen['still']:
+        print('still stretches', seen['still'], '-> slow drift added', flush=True)
+        liven_video.main(tmp, tmp + '.live.mp4'); os.replace(tmp + '.live.mp4', tmp)
+        seen = check.check(tmp, json.load(open(tmp + '.changes.json')))
+    print('check', json.dumps(seen), flush=True)
     shutil.move(tmp, os.path.join(ROOT, 'video', ID + '.mp4'))
     print('video', round(time.time() - t0), 's', flush=True)
     # 4) what changes in content.js: the presentation shows, with its pages, cover and video
     stamp = int(time.time() * 1000)
-    patch = {'versions': {ID: stamp}, 'works': {ID: {'set': {'pages': len(keep)}, 'unset': ['wait', 'show', 'use']}},
+    # what the check found goes with the work, so the control panel can say it (and is taken off once a run is clean)
+    bad = []
+    if seen['still']: bad.append('still:' + ','.join(f'{a}s' for a, _ in seen['still']))
+    if seen['fades']: bad.append('fade:' + ','.join(str(c) for c in seen['fades']))
+    work = {'set': {'pages': len(keep)}, 'unset': ['wait', 'show', 'use']}
+    if bad: work['set']['chk'] = ' '.join(bad)
+    else: work['unset'].append('chk')
+    patch = {'versions': {ID: stamp}, 'works': {ID: work},
              'remove_pages': {ID: len(keep)}, 'floaters': [ID]}
     json.dump(patch, open(PATCH, 'w'))
     print('done in', round(time.time() - t0), 's')

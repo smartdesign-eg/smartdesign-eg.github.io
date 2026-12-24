@@ -1332,6 +1332,9 @@ function worksView(){
 function deckLine(w){
   if(decks.has(w.id)) return h("small",{class:"deckst"},"البوربوينت هيتبعت لما تدوس «نشر»، وبعدها بيتعمل الفيديو لوحده.");
   const on=deckInfo.list.has(w.id), r=deckInfo.runs[w.id];
+  // the video was made, but the check after it saw something (a stretch that stands still, a change that only fades)
+  if(!on&&!w.wait&&w.chk){const c=String(w.chk),still=/still:/.test(c),fade=c.match(/fade:([\d,]+)/);
+    return h("small",{class:"deckst bad"},"الفيديو اتعمل بس الفحص لقى فيه: "+[still&&"حتة واقفة",fade&&("تحويل باهت بعد شريحة "+fade[1].split(",").join(" و"))].filter(Boolean).join("، ")+". ارفع البوربوينت تاني من «تعديل» أو قولّي.")}
   if(!on&&!w.wait) return null;
   if(!on) return h("small",{class:"deckst bad"},"البوربوينت موصلش. افتح «تعديل» وارفعه تاني.");
   if(r&&r.state==="failed") return h("small",{class:"deckst bad"},"حصلت مشكلة وهو بيعمل الفيديو. ",h("button",{type:"button",class:"linkb",onclick:async()=>{try{busy("ببعته تاني…");await pokeDeck(w.id);toast("اتبعت تاني. استنى حوالي 10 دقايق.");render()}catch(x){toast(why(x))}finally{busy("")}}},"جرّب تاني"));
