@@ -924,7 +924,8 @@ async function cleanDeck(zip,names){
   }
   return zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6},mimeType:"application/vnd.openxmlformats-officedocument.presentationml.presentation"});
 }
-// the deck goes to a side branch of its own (never to the published site); GitHub makes the pages and the video, then deletes it
+// the deck goes to a side branch of its own (never to the published site); GitHub makes the pages and the video, then deletes it.
+// The repository can be read by anyone, so what goes there is the deck with the names already written over here, and no list of the names or the file's own name
 async function sendDecks(){
   const r=await gh(`${R}/git/ref/heads/${BRANCH}`), c=await gh(`${R}/git/commits/${r.object.sha}`);
   let k=0;
@@ -1464,7 +1465,7 @@ async function saveWork(e){
       if(skip.length>=d.n) throw new Error("كده كل الشرايح متشالة");
       busy("بشيل الأسامي من البوربوينت…");
       const blob=await cleanDeck(d.zip,names);
-      decks.set(w.id,{blob,name:w.ar,opts:{names,skip,file:d.file.name}}); deckDels.delete(w.id);
+      decks.set(w.id,{blob,name:w.ar,opts:{skip}}); deckDels.delete(w.id);
       if(isNew){w.wait=true;delete w.pages;delete w.use}
       delete w.show;
     }else if(e.isVideo){
@@ -1588,7 +1589,7 @@ async function saveTeam(e){
       const skip=[...new Set((d.skip.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=d.n))];
       if(skip.length>=d.n) throw new Error("كده كل الشرايح متشالة");
       let dw=e.dk.w; if(!dw&&secOf("slides")){dw={id:newId(w.en||w.ar),cat:"slides",ar:w.ar,en:w.en,wait:true};first("slides",dw);pieces.push(dw)}
-      if(dw){busy("بشيل الأسامي من البوربوينت…");decks.set(dw.id,{blob:await cleanDeck(d.zip,names),name:dw.ar,opts:{names,skip,file:d.file.name}});deckDels.delete(dw.id);w.deck=dw.id;deckNote=" (البريزنتيشن بيتعمل بعد النشر)"}
+      if(dw){busy("بشيل الأسامي من البوربوينت…");decks.set(dw.id,{blob:await cleanDeck(d.zip,names),name:dw.ar,opts:{skip}});deckDels.delete(dw.id);w.deck=dw.id;deckNote=" (البريزنتيشن بيتعمل بعد النشر)"}
     }else if(e.dk.w&&e.dk.keep) w.deck=e.dk.w.id; else delete w.deck;
     // the video: a video of its own in «فيديوهات», shown in the package too
     if(e.vid.file){
