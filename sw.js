@@ -1,5 +1,5 @@
 // بيخلي الموقع يفتح بسرعة من تاني زيارة. مش محتاج تعدل فيه.
-const CACHE="smart-design-80";
+const CACHE="smart-design-81";
 self.addEventListener("install",()=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener("fetch",e=>{
@@ -8,7 +8,7 @@ self.addEventListener("fetch",e=>{
   e.respondWith((async()=>{
     const cache=await caches.open(CACHE), old=await cache.match(r);
     // the work list is checked with the server every time, so changes from the control panel show at once
-    const get=()=>fetch(u.pathname.endsWith("content.js")?new Request(r,{cache:"no-cache"}):r).then(x=>{if(x.ok)cache.put(r,x.clone());return x}), 
+    const get=()=>fetch(u.pathname.endsWith("content.js")||r.mode==="navigate"?new Request(r,{cache:"no-cache"}):r).then(x=>{if(x.ok)cache.put(r,x.clone());return x}), 
       // a file whose address says its version, a design's picture, or a font never changes under the same address
       still=u.searchParams.has("v")||/\/(img\/work|fonts)\//.test(u.pathname),
       fresh=(r.mode==="navigate"||u.pathname.endsWith("content.js")||!old||!still)?get():null;

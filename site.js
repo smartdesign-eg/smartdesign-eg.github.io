@@ -174,7 +174,7 @@ const see=new IntersectionObserver(es=>es.forEach(({target:m,isIntersecting:on})
   if(on){ if(!m.src) m.src=m.dataset.src }
   else if(m.src&&m.naturalWidth){ m.style.aspectRatio=m.naturalWidth+"/"+m.naturalHeight; m.removeAttribute("src") }
 }),{root:view,rootMargin:"900px 0px"});
-let ring=null, at=-1;
+let ring=null, at=-1, spare=false;
 function show(w,cover,list,d){
   if(list) ring=list.filter((x,i)=>list.indexOf(x)===i);
   box.dataset.id=w.id; box.dataset.cat=w.cat;
@@ -186,7 +186,9 @@ function show(w,cover,list,d){
   // opened again while it was still fading away (the arrows still work then): it stays, with its place in the history back
   const back=!!shut.t; box.classList.remove("closing"); clearTimeout(shut.t); shut.t=0;
   document.documentElement.style.overflow="hidden"; document.documentElement.classList.add("vopen");
-  if(!box.open||back){ if(!box.open) box.showModal(); history.pushState({view:1},"") }
+  if(!box.open||back){ if(!box.open) box.showModal();
+    // a step left in the history by a viewer that closed by itself is used again, so no step is added on top of it
+    if(spare&&history.state&&history.state.view&&!back) spare=false; else { spare=false; history.pushState({view:1},"") } }
   see.disconnect(); view.classList.toggle("side",!!d); if(d) view.style.setProperty("--sx",d*(lang==="ar"?-70:70)+"px");
   view.classList.remove("zoom");
   // the cover shows at once; the video itself is given to the player a moment later, once the viewer has opened, because starting a phone's video player stalls the frame it starts in
@@ -273,13 +275,13 @@ $("close").onclick=()=>history.back();
 view.addEventListener("click",e=>{const m=e.target.closest("img");if(!m)return;const on=view.classList.toggle("zoom");if(on){const b=m.getBoundingClientRect();requestAnimationFrame(()=>{m.scrollIntoView({block:"start"});view.scrollLeft=(view.scrollWidth-view.clientWidth)/2})}else m.scrollIntoView({block:"center"})});
 box.oncancel=e=>{e.preventDefault();history.back()};
 // the phone's back button or gesture can close the viewer by itself, without a "cancel" and without going back in the history
-// (Chrome does that when the viewer had no tap yet): the page is unlocked here then, and the viewer's step in the history is taken back off
-let popSkip=false;
+// (Chrome does that when the viewer had no tap yet): the page is let go here then. The viewer's step stays in the history and the
+// next design opened uses it again (no history.back() here, so nothing can arrive late and catch the next design)
 box.addEventListener("close",()=>{
   const html=document.documentElement; if(!html.classList.contains("vopen")) return;   // closed the usual way: shut() already let the page go
   see.disconnect(); ring=null; html.style.overflow=""; html.classList.remove("vopen");
   box.classList.remove("closing"); clearTimeout(shut.t); shut.t=0; view.replaceChildren();
-  if(history.state&&history.state.view){popSkip=true;history.back()}
+  spare=!!(history.state&&history.state.view);
 });
 
 /* ---------- moving around: the phone's back button works everywhere ---------- */
@@ -287,13 +289,22 @@ const spots={}; let now="", fresh=false;
 history.scrollRestoration="manual";
 addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(a) fresh=!a.classList.contains("back")},true);
 addEventListener("popstate",()=>{
-  if(popSkip){popSkip=false;return}
   if(box.open&&!box.classList.contains("closing")) shut();
+  if(!box.open) spare=false;
   // a safety net: with no viewer open, nothing keeps the page locked
   else if(!box.open&&document.documentElement.classList.contains("vopen")){document.documentElement.classList.remove("vopen");document.documentElement.style.overflow=""}
 });
+// a guard on every touch: if no viewer, sheet or chat picture is showing, nothing may keep the page locked or its motions paused,
+// whatever path left it so (and a viewer left half-closed is closed for good)
+const unlockAll=()=>{const h=document.documentElement, showing=box.open&&!box.classList.contains("closing");
+  if(!showing){
+    if(box.open&&!shut.t){box.classList.remove("closing");try{box.close()}catch(e){}view.replaceChildren()}
+    if(h.classList.contains("vopen")) h.classList.remove("vopen");
+    if(h.style.overflow==="hidden"&&sheet.hidden&&!document.querySelector(".sbox")) h.style.overflow="";
+  }};
+addEventListener("touchstart",unlockAll,{passive:true,capture:true}); addEventListener("wheel",unlockAll,{passive:true,capture:true});
 addEventListener("pageshow",()=>{if(!box.open){document.documentElement.classList.remove("vopen");if(sheet.hidden&&!document.querySelector(".sbox"))document.documentElement.style.overflow=""}});
-addEventListener("hashchange",()=>{spots[now]=scrollY;go()});
+addEventListener("hashchange",()=>{spare=false;spots[now]=scrollY;go()});
 phone.onchange=()=>{go(true);if(typeof langLabel==="function")langLabel()};
 const calm={matches:false}; // the owner wants the motion on every device
 const inView=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight};
