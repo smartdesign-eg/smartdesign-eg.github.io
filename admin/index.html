@@ -424,7 +424,7 @@ const LABELS={
   "card.zoom":"على صورة التصميم","card.show":"على البريزنتيشن اللي ليه فيديو","card.play":"على الفيديو",
   "sec.back":"رابط الرجوع","sec.team":"بعد عدد شغل التيم","sec.ask":"كارت الطلب في آخر القسم","sec.next":"قبل اسم القسم اللي بعده",
   "view.tip":"النصيحة فوق الصور","view.show":"عنوان فيديو العرض","view.slides":"عنوان الشرايح",
-  "wa.hello":"الرسالة اللي بتتكتب لما حد يدوس واتساب","wa.like":"رسالة «اطلب زيه» (وبعدها اسم التصميم)",
+  "wa.hello":"الرسالة اللي بتتكتب لما حد يدوس واتساب","wa.like":"رسالة «اطلب زيه» ({type} مكان نوع التصميم، وبعدها اسم التصميم ولينكه)",
   "form.first":"قبل ما يختار نوع التصميم","form.hello":"أول سطر في رسالة الطلب","form.miss":"قبل الحاجات الناقصة","form.sent":"بعد ما واتساب يفتح","form.copied":"بعد نسخ الطلب",
   "form.write":"جوه خانة «حاجة تانية»","form.other":"اختيار «حاجة تانية»","form.otherSize":"اختيار «مقاس تاني»","form.day":"اختيار «يوم معين»"
 };
@@ -433,7 +433,7 @@ const JS_TEXTS={
   "card.zoom":["اضغط للتكبير","Tap to enlarge"],"card.show":["شوف العرض","Watch the show"],"card.play":["شغّل الفيديو","Play the video"],
   "sec.back":["كل الأقسام","All sections"],"sec.team":["، كل قطع المشروع مع بعض",", every piece of the project together"],"sec.ask":["تصميمك الجاي هنا","Your design goes here"],"sec.next":["القسم اللي بعده","Next section"],
   "view.tip":["اضغط على أي صورة عشان تكبّرها أكتر","Tap any image to zoom in further"],"view.show":["العرض بالانتقالات","The show with its transitions"],"view.slides":["الشرايح","The slides"],
-  "wa.hello":["السلام عليكم، عايز أطلب تصميم","Hello, I would like to order a design"],"wa.like":["السلام عليكم، عايز تصميم زي ده: ","Hello, I would like a design like this one: "],
+  "wa.hello":["السلام عليكم، عايز أطلب تصميم","Hello, I would like to order a design"],"wa.like":["السلام عليكم، عايز تصميم {type} زي ده: ","Hello, I would like a {type} design like this one: "],
   "form.first":["👆 اختار نوع التصميم الأول، وهتظهرلك هنا الخانات اللي تخصه.","👆 Pick the design type first and its own boxes will show up here."],
   "form.hello":["السلام عليكم، عايز أطلب تصميم:","Hello, I would like to order a design:"],"form.miss":["ناقص: ","Please add: "],
   "form.sent":["اتفتح واتساب والطلب مكتوب فيه، دوس «إرسال» هناك.","WhatsApp opened with your order written in it: press send there."],
@@ -862,9 +862,12 @@ function suggestNames(texts){
       const dm=p.match(DOCLBL); if(dm){if(dm[1])dm[1].split(/\s*[,،&|]\s*/).forEach(doc);else if(ps[pi+1])doc(ps[pi+1]);team=0;return}
       if(/^(?:dr|prof|د|دكتور[ةه]?|الدكتور[ةه]?)\s*[\/.:]?$/i.test(p.trim())){if(ps[pi+1])doc(ps[pi+1]);return}
       if(/^(?:dr|prof)\.?\s|^د\s*[\/.]|^(?:ال)?دكتور/i.test(p)) {doc(p);return}
-      const tm=p.match(TEAMHEAD);
-      if(tm){if(tm[1]) tm[1].split(/\s*[,،&|]\s*|\s+and\s+|\s+و\s+/i).forEach(x=>add(x,3)); team=14; return}
-      if(team>0){team--; if(found.length&&!tidy(p.replace(IDRX,"$1")).length) return; const s=tidy(p.replace(IDRX,"$1")); if(looksName(s)){add(s,3);return} if(s.length>2) team=0}
+      // a heading over the team's names ("Team Members", "Prepared by", «إعداد»…), even with a stray mark from a picture's reading before it
+      const tm=p.replace(/^[^A-Za-z\u0600-\u06FF]{0,4}(?:[A-Za-z]{1,2}\s+)?/,"").match(TEAMHEAD);
+      const parts=q=>q.split(/\s*[,،&|\/]\s*|\s+-\s+|\s+and\s+|\s+و\s+/i).map(x=>tidy(x.replace(IDRX,"$1"))).filter(Boolean);
+      if(tm){if(tm[1]) parts(tm[1]).forEach(x=>add(x,3)); team=14; return}
+      // under it: names, one or more to a line ("Eman Mohamed / Salma Omar /"), with or without IDs; a doctor's line or any other writing ends the list
+      if(team>0){team--; if(found.length&&!tidy(p.replace(IDRX,"$1")).length) return; if(DOCLBL.test(p)||/^(?:dr|prof)\b|دكتور/i.test(p)){team=0}else{const ps2=parts(p);if(ps2.length&&ps2.every(x=>nameLike(x)||(x.split(" ").length>=2&&!/\d/.test(x)&&x.length<=40))){ps2.forEach(x=>add(x,3));return} if(tidy(p).length>2) team=0}}
       // the line next to an ID is a name ("Ahmed Ali" over "ID: 224102261"), and a name written beside its ID on one line
       const near=q=>q&&idsIn(q).length;
       if(!found.length&&(near(ps[pi+1])||near(ps[pi-1]))) addName(p,3);
@@ -1046,6 +1049,9 @@ function textLines(items,vp){
     if(!(hh>2)||!(w>0)) continue;
     its.push({s:it.str,x:t[4],y:t[5],w,h:hh,rtl:it.dir==="rtl"||/[\u0600-\u06FF]/.test(it.str)});
   }
+  return groupLines(its);
+}
+function groupLines(its){
   its.sort((a,b)=>a.y-b.y||a.x-b.x);
   const lines=[];
   // pieces on one height go together, unless a wide gap parts them (two columns side by side are two lines)

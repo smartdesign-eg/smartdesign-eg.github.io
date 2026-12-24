@@ -180,7 +180,7 @@ function show(w,cover,list,d){
   box.dataset.id=w.id; box.dataset.cat=w.cat;
   at=ring?ring.indexOf(w):-1;
   $("cap").replaceChildren(Object.assign(el("bdi","",w[lang]),{dir:dirOf(w[lang])}));
-  const u=wa(T("wa.like","السلام عليكم، عايز تصميم زي ده: ","Hello, I would like a design like this one: ")+w[lang]+"\n"+designLink(w)); // its own link: WhatsApp shows the design's picture, and one tap opens it
+  const u=wa(likeText(w)+w[lang]+"\n"+designLink(w)); // its kind, its name and its own link: WhatsApp shows the design's picture, and one tap opens it
   $("like").hidden=!u; if(u)$("like").href=u;
   const many=!!ring&&ring.length>1&&at>-1; $("prev").hidden=$("next").hidden=!many; $("count").textContent=many?(at+1)+" / "+ring.length:"";
   // opened again while it was still fading away (the arrows still work then): it stays, with its place in the history back
@@ -240,6 +240,12 @@ function step(d){ if(!ring||ring.length<2||at<0) return; const n=ring[(at+d+ring
 $("prev").onclick=()=>step(-1); $("next").onclick=()=>step(1);
 // a design's link is its own small page (/d/<id>/): sent on WhatsApp it shows that design's picture, and it opens the design here
 const SITE_URL="https://smartdesign-eg.github.io/";
+// «اطلب زيه»: the message names the kind of design, as a customer would say it («عايز تصميم بوستر زي ده: بروفين»)
+const KIND={team:["شغل تيم كامل","full team package"],posters:["بوستر","poster"],research:["بحث","paper"],slides:["بريزنتيشن","presentation"],flyers:["فلاير","flyer"],brochures:["بروشور","brochure"],cards:["كروت","cards"],labels:["ليبل","label"],boxes:["علبة دوا","medicine box"],video:["فيديو","video"],logos:["لوجو","logo"]};
+const likeText=w=>{const k=KIND[w.cat], word=k?k[lang==="ar"?0:1]:"", m=T("wa.like","السلام عليكم، عايز تصميم {type} زي ده: ","Hello, I would like a {type} design like this one: ");
+  if(m.includes("{type}")) return m.replace("{type}",word).replace(/\s{2,}/g," ");
+  // a wording set in the control panel before the kind was added: the kind goes after its word for design
+  return word?m.replace(lang==="ar"?/تصميم/:/design/i,x=>lang==="ar"?x+" "+word:word+" "+x):m};
 const designLink=w=>SITE_URL+"d/"+encodeURIComponent(w.id)+"/", sectionLink=k=>SITE_URL+k+"/";
 // share a link: the phone's share sheet where there is one (it has «copy» too), otherwise the link is copied
 async function shareLink(url,title,label,said){
