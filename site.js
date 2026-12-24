@@ -189,22 +189,30 @@ function show(w,cover,list,d){
   see.disconnect(); view.classList.toggle("side",!!d); if(d) view.style.setProperty("--sx",d*(lang==="ar"?-70:70)+"px");
   view.classList.remove("zoom");
   // the cover shows at once; the video itself is given to the player a moment later, once the viewer has opened, because starting a phone's video player stalls the frame it starts in
-  const film=()=>{const f=el("video");f.controls=f.playsInline=true;f.muted=w.cat==="slides";f.preload="metadata";f.poster=file(w,"cover.webp");const go=()=>{if(!f.isConnected||f.src)return;f.src="video/"+w.id+".mp4"+ver(w.id);f.play().catch(()=>{})};setTimeout(()=>requestAnimationFrame(()=>setTimeout(go,0)),420);return f};
+  const film=(x=w,auto=true)=>{const f=el("video");f.controls=f.playsInline=true;f.muted=x.cat==="slides";f.preload="metadata";f.poster=file(x,"cover.webp");const go=()=>{if(!f.isConnected||f.src)return;f.src="video/"+x.id+".mp4"+ver(x.id);if(auto)f.play().catch(()=>{})};setTimeout(()=>requestAnimationFrame(()=>setTimeout(go,0)),420);return f};
   $("tip").textContent=w.video?"":T("view.tip","اضغط على أي صورة عشان تكبّرها أكتر","Tap any image to zoom in further");
   if(w.video) view.replaceChildren(film());
   else{
-    const r={slides:1.78,brochures:1.41,research:.65,flyers:.72,posters:.7}[w.cat]||1.4;
-    const one=(n,i)=>{
-      const m=new Image(); m.alt=w[lang]+" "+(i+1); m.decoding="async"; if(hasShow(w)) m.fetchPriority="high"; m.style.aspectRatio=r; if(r<1)m.className="tall";
+    const r0={slides:1.78,brochures:1.41,research:.65,flyers:.72,posters:.7}[w.cat]||1.4;
+    const one=(n,i,x=w)=>{
+      const r=x===w?r0:1.78;
+      const m=new Image(); m.alt=x[lang]+" "+(i+1); m.decoding="async"; if(x===w&&hasShow(w)) m.fetchPriority="high"; m.style.aspectRatio=r; if(r<1)m.className="tall";
       // the cover is already here, so it fills the first page until that page arrives
       if(!i&&!w.feature&&!w.parts&&cover) m.style.background=`#fff url("${cover}") top/100% no-repeat`;
       m.classList.add("wait");
       m.onload=()=>{m.style.background="";m.style.aspectRatio=m.naturalWidth+"/"+m.naturalHeight;m.className=m.naturalHeight>m.naturalWidth?"tall":""};
-      m.dataset.src=pageFile(w,n); see.observe(m); return m;
+      m.dataset.src=pageFile(x,n); see.observe(m); return m;
     };
+    // a team package can also hold a presentation (its show video and slides) and a video
+    const more=[];
+    if(w.parts){
+      const dk=w.deck&&WORKS.find(x=>x.id===w.deck&&!x.wait), vd=w.vid&&WORKS.find(x=>x.id===w.vid);
+      if(dk) more.push(el("h3","",T("view.deck","البريزنتيشن بالانتقالات","The presentation with its transitions")),...(hasShow(dk)?[film(dk,false)]:[]),...pagesOf(dk).map((n,i)=>one(n,i,dk)));
+      if(vd) more.push(el("h3","",T("view.video","الفيديو","The video")),film(vd,false));
+    }
     // a team package names each piece
     const head=hasShow(w)?[el("h3","",T("view.show","العرض بالانتقالات","The show with its transitions")),film(),el("h3","",T("view.slides","الشرايح","The slides"))]:[];
-    view.replaceChildren(...head,...(w.parts?Object.entries(w.parts).flatMap(([k,l],i)=>[el("h3","",t(...(PARTS[k]||[k,k]))),...l.map((n,x)=>one(n,i+x+1))]):pagesOf(w).map(one)));
+    view.replaceChildren(...head,...(w.parts?Object.entries(w.parts).flatMap(([k,l],i)=>[el("h3","",t(...(PARTS[k]||[k,k]))),...l.map((n,x)=>one(n,i+x+1))]):pagesOf(w).map((n,i)=>one(n,i))),...more);
   }
   view.scrollTop=0; view.focus({preventScroll:true});
 }

@@ -16,7 +16,7 @@ def q(t):
     a, b = t.split(':'); return '{%s}%s' % (NS[a], b)
 SHAPES = {q('p:sp'), q('p:pic'), q('p:grpSp'), q('p:graphicFrame'), q('p:cxnSp'), q('mc:AlternateContent'), q('p:contentPart')}
 FILLS = [q('a:noFill'), q('a:solidFill'), q('a:gradFill'), q('a:blipFill'), q('a:pattFill'), q('a:grpFill')]
-STUDENT_ID = re.compile(r'(?<!\d)2\d{8}(?!\d)')
+STUDENT_ID = re.compile(r'(?<![\d.,/])(?:\d{7,10}|[23]\d{13})(?![\d,/]|\.\d)')
 SLIDE_CT = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml'
 SLIDE_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide'
 W = 1280

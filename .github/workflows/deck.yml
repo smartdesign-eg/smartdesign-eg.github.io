@@ -26,6 +26,8 @@ jobs:
           git -C site fetch -q --depth=1 origin "$GITHUB_REF_NAME"
           mkdir -p in && git -C site show "FETCH_HEAD:_decks/$id.pptx" > in/deck.pptx
           git -C site show "FETCH_HEAD:_decks/$id.json" > in/opts.json || echo '{}' > in/opts.json
+          # a trial run ("dry": true) makes everything but puts nothing on the site: the result is kept as a download of the run
+          echo "DRY=$(python3 -c 'import json;print(1 if json.load(open("in/opts.json")).get("dry") else 0)')" >> "$GITHUB_ENV"
           ls -la in
       - name: tools (LibreOffice, fonts, ffmpeg)
         run: |
@@ -40,7 +42,12 @@ jobs:
         run: |
           mkdir -p "$SHOW_WORK" out
           python site/_tools/deck.py "$DECK_ID" in/deck.pptx in/opts.json out patch.json
+      - name: keep the trial's result
+        if: env.DRY == '1'
+        uses: actions/upload-artifact@v4
+        with: { name: trial, path: out, retention-days: 3 }
       - name: put it on the site
+        if: env.DRY != '1'
         run: |
           python site/_tools/save.py site --overlay out --patch patch.json --pictures --need-work "$DECK_ID" --msg "تلقائي: البريزنتيشن «$DECK_ID» اتعمل له الصفحات والكارت وفيديو العرض"
       - name: delete the PowerPoint from GitHub

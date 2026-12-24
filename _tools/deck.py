@@ -11,7 +11,7 @@ options: {"names": ["names to hide", ...], "skip": [slide numbers left out]}
 """
 import json, os, re, sys, shutil, subprocess, tempfile, time, zipfile, glob
 from lxml import etree
-from PIL import Image, ImageOps, features
+from PIL import Image, ImageOps, ImageFont, features
 
 ID, PPTX, OPTF, ROOT, PATCH = sys.argv[1:6]
 OPTS = json.load(open(OPTF)) if os.path.exists(OPTF) else {}
@@ -22,7 +22,7 @@ import layers  # noqa: E402
 from layers import NS, q, swap_names  # noqa: E402
 
 assert re.fullmatch(r'[a-z0-9][a-z0-9-]{0,60}', ID), 'bad id'
-IDS = [re.compile(r'(?<!\d)2\d{8}(?!\d)'), re.compile(r'(?<!\d)[23]\d{13}(?!\d)')]  # student IDs, national IDs
+IDS = [re.compile(r'(?<![\d.,/])(?:\d{7,10}|[23]\d{13})(?![\d,/]|\.\d)')]  # student IDs (7 to 10 digits alone), national IDs; the panel's rule
 
 
 def variants(names):
@@ -53,12 +53,122 @@ def hide(tree):
                 for r in IDS: t.text = r.sub('12345678', t.text)
 
 
+AR = re.compile('[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]')
+FONTS = os.path.join(TOOLS, 'fonts')
+_arabic_ok = {}
+
+
+def speaks_arabic(face):
+    "is this font installed here with Arabic letters in it? (most Office fonts are not, on the builder)"
+    if not face or face.startswith('+'): return False
+    if face not in _arabic_ok:
+        r = subprocess.run(['fc-list', face.replace(':', ' ') + ':charset=0627', 'family'], capture_output=True, text=True)
+        _arabic_ok[face] = bool(r.stdout.strip())
+    return _arabic_ok[face]
+
+
+_tw = {}
+
+
+def tw(weight, pt):
+    k = (weight, round(pt * 2) / 2)
+    if k not in _tw:
+        f = os.path.join(FONTS, {'Tajawal Medium': 'Tajawal-500.ttf', 'Tajawal ExtraBold': 'Tajawal-800.ttf'}.get(weight, 'Tajawal-700.ttf'))
+        _tw[k] = ImageFont.truetype(f, max(1, int(k[1] * 10)), layout_engine=ImageFont.Layout.RAQM if features.check('raqm') else ImageFont.Layout.BASIC)
+    return _tw[k]
+
+
+def arabic_fonts(tree):
+    """Arabic writing in a font the builder lacks (Palatino, Arial, Canva fonts…) would fall back to a plain font:
+    it is written in Tajawal instead, the weight kept, and a box whose writing then no longer fits is made a little smaller,
+    the way the older presentations were fixed by hand. Returns how many runs changed."""
+    n = 0
+    for sp in tree.iter(q('p:sp')):
+        body = sp.find('p:txBody', NS)
+        if body is None: continue
+        changed = False
+        for r in body.iter(q('a:r')):
+            t = r.find('a:t', NS)
+            if t is None or not t.text or not AR.search(t.text): continue
+            pr = r.find('a:rPr', NS)
+            if pr is None: pr = etree.SubElement(r, q('a:rPr')); r.remove(pr); r.insert(0, pr)
+            faces = [e.get('typeface') for e in (pr.find('a:latin', NS), pr.find('a:cs', NS)) if e is not None]
+            if any(speaks_arabic(f) for f in faces): continue
+            heavy = any(re.search(r'black|heavy|extra ?bold|ultra', f or '', re.I) for f in faces)
+            bold = pr.get('b') == '1' or heavy or any(re.search(r'bold|semi', f or '', re.I) for f in faces)
+            face = 'Tajawal ExtraBold' if heavy else 'Tajawal' if bold else 'Tajawal Medium'
+            for tag in ('latin', 'cs'):
+                e = pr.find('a:' + tag, NS)
+                if e is None:
+                    e = etree.Element(q('a:' + tag))
+                    # the schema order inside rPr: ln, fills, effects, highlight, … latin, ea, cs, sym, hlinkClick …
+                    after = [x for x in pr if etree.QName(x).localname in ('ln', 'noFill', 'solidFill', 'gradFill', 'blipFill', 'pattFill', 'grpFill', 'effectLst', 'effectDag', 'highlight', 'uLnTx', 'uLn', 'uFillTx', 'uFill', 'latin', 'ea')]
+                    if after: after[-1].addnext(e)
+                    else: pr.insert(0, e)
+                e.set('typeface', face)
+            n += 1; changed = True
+        if changed: fit_box(sp, body)
+    return n
+
+
+def fit_box(sp, body):
+    ext = sp.find('p:spPr/a:xfrm/a:ext', NS)
+    if ext is None: return
+    pr = body.find('a:bodyPr', NS)
+    ins = lambda k, d: int(pr.get(k, d)) / 12700 if pr is not None else d / 12700
+    bw = int(ext.get('cx')) / 12700 - ins('lIns', 91440) - ins('rIns', 91440)
+    bh = int(ext.get('cy')) / 12700 - ins('tIns', 45720) - ins('bIns', 45720)
+    grows = pr is not None and pr.find('a:spAutoFit', NS) is not None
+    if bw <= 10: return
+    paras = []; lead = []
+    for p in body.findall('a:p', NS):
+        sp_ = p.find('a:pPr/a:lnSpc/a:spcPts', NS); pc = p.find('a:pPr/a:lnSpc/a:spcPct', NS)
+        lead.append(('pt', int(sp_.get('val')) / 100) if sp_ is not None else ('k', int(pc.get('val')) / 100000) if pc is not None else ('k', 1.0))
+        runs = []
+        for r in p.findall('a:r', NS):
+            t = r.find('a:t', NS); pr2 = r.find('a:rPr', NS)
+            if t is None or not t.text: continue
+            sz = int(pr2.get('sz')) / 100 if pr2 is not None and pr2.get('sz') else None
+            cs = pr2.find('a:cs', NS) if pr2 is not None else None
+            runs.append((t.text, sz, cs.get('typeface') if cs is not None else 'Tajawal'))
+        if runs: paras.append(runs)
+        else: lead.pop()
+    if not paras or any(sz is None for runs in paras for _, sz, _ in runs): return  # sizes from the layout: leave it
+
+    def need(k):
+        h = 0; wide = 0
+        for runs, (kind, v) in zip(paras, lead):
+            sz = max(s for _, s, _ in runs) * k; face = runs[0][2]
+            words = ''.join(x for x, _, _ in runs).split(' '); cur = ''; lines = 1
+            for w in words:
+                wide = max(wide, tw(face, sz).getlength(w) / 10)
+                t2 = (cur + ' ' + w).strip()
+                if tw(face, sz).getlength(t2) / 10 > bw * .92 and cur: lines += 1; cur = w  # LibreOffice breaks a little before the edge
+                else: cur = t2
+            h += lines * (v * k if kind == 'pt' else sz * 1.22 * v)
+        return h, wide
+
+    k = 1.0
+    while k > .6:
+        h, wide = need(k)
+        # a box that grows with its writing still has the height its designer gave it: one line stays one line
+        if wide <= bw * 1.02 and h <= bh * 1.04 + (2 if grows else 0): break
+        k -= .02
+    if k < .999:
+        for r in body.iter(q('a:rPr')):
+            if r.get('sz'): r.set('sz', str(int(int(r.get('sz')) * k)))
+        for e in body.iter(q('a:spcPts')):
+            if e.getparent() is not None and etree.QName(e.getparent()).localname == 'lnSpc': e.set('val', str(int(int(e.get('val')) * k)))
+
+
 def clean_copy(src, dst):
     "a copy of the deck with the names and IDs hidden everywhere they can show (slides, layouts, masters, notes) and no author"
     x = tempfile.mkdtemp(prefix='deck_')
     with zipfile.ZipFile(src) as z: z.extractall(x)
     for f in glob.glob(x + '/ppt/slides/slide*.xml') + glob.glob(x + '/ppt/slideLayouts/*.xml') + glob.glob(x + '/ppt/slideMasters/*.xml') + glob.glob(x + '/ppt/notesSlides/*.xml'):
-        t = etree.parse(f); hide(t); t.write(f, xml_declaration=True, encoding='UTF-8', standalone=True)
+        t = etree.parse(f); hide(t)
+        if '/notesSlides/' not in f: arabic_fonts(t)
+        t.write(f, xml_declaration=True, encoding='UTF-8', standalone=True)
     core = x + '/docProps/core.xml'
     if os.path.exists(core):
         t = etree.parse(core)
