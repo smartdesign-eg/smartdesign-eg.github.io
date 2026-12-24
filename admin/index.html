@@ -1523,6 +1523,7 @@ function docPart(e){
 function okVideo(f){
   if(f.size>95*1048576){toast("الفيديو أكبر من 95 ميجا، وGitHub مش هيقبله. صغّره وجرّب تاني.");return false}
   if(f.size>30*1048576) toast("الفيديو كبير ("+mb(f.size)+")، فهيتقل على الموقع. لو تقدر صغّره.");
+  else if(/\.(mov|qt|hevc|mkv|avi|3gp)$/i.test(f.name)||/quicktime|x-matroska|x-msvideo|3gpp/.test(f.type||"")) toast("الفيديو ده مش MP4، فممكن ميشتغلش على كل الموبايلات. هيترفع، بس الأضمن تصدّره MP4 من الموبايل وتبدّله.");
   return true;
 }
 async function saveWork(e){
