@@ -180,7 +180,7 @@ function show(w,cover,list,d){
   box.dataset.id=w.id; box.dataset.cat=w.cat;
   at=ring?ring.indexOf(w):-1;
   $("cap").replaceChildren(Object.assign(el("bdi","",w[lang]),{dir:dirOf(w[lang])}));
-  const u=wa(T("wa.like","السلام عليكم، عايز تصميم زي: ","Hello, I would like a design like: ")+w[lang]); $("like").hidden=!u; if(u)$("like").href=u;
+  const u=wa(T("wa.like","السلام عليكم، عايز تصميم زي ده: ","Hello, I would like a design like this one: ")+w[lang]+"\n"+designLink(w)); // its own link: WhatsApp shows the design's picture, and one tap opens it $("like").hidden=!u; if(u)$("like").href=u;
   const many=!!ring&&ring.length>1&&at>-1; $("prev").hidden=$("next").hidden=!many; $("count").textContent=many?(at+1)+" / "+ring.length:"";
   // opened again while it was still fading away (the arrows still work then): it stays, with its place in the history back
   const back=!!shut.t; box.classList.remove("closing"); clearTimeout(shut.t); shut.t=0;
