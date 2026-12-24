@@ -908,9 +908,9 @@ html{scrollbar-color:#2f6b70 #041316}
 html[dir=ltr] #share svg{transform:none}
 /* ================= v6: more light and more play, all drawn on the graphics side (only position and fade change, nothing is repainted each frame) ================= */
 /* a thin rail of light down each side of the screen, with a bright spark running along it */
-.rails{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
-.rails i{position:absolute;top:0;bottom:0;width:2px;background:linear-gradient(180deg,#e6b95e00,#e6b95e30 30%,#3fbcb030 70%,#3fbcb000)}
-.rails i:first-child{left:0}.rails i:last-child{right:0}
+.rails{display:contents}
+.rails i{position:fixed;z-index:4;top:0;bottom:0;width:24px;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#e6b95e00,#e6b95e30 30%,#3fbcb030 70%,#3fbcb000) no-repeat 0 0/2px 100%}
+.rails i:first-child{left:0}.rails i:last-child{right:0;background-position:100% 0}.rails i:last-child::after{left:auto;right:-1px}
 .rails i::after{content:"";position:absolute;left:-1px;top:0;width:4px;height:20vh;border-radius:4px;background:linear-gradient(180deg,#fff0,#f7dfa0 35%,#fff 50%,#6fe0d4 65%,#fff0);box-shadow:0 0 14px 2px #e6b95e70;transform:translateY(-25vh);animation:rail 7s cubic-bezier(.5,0,.5,1) infinite}
 .rails i:last-child::after{animation-delay:-3.5s;animation-direction:reverse}
 @keyframes rail{from{transform:translateY(-25vh)}to{transform:translateY(105vh)}}
@@ -947,7 +947,7 @@ html.vopen .rails,html.vopen .spot{display:none}
 .says-track.flow{display:block;overflow:hidden;scroll-snap-type:none;padding-inline:0;direction:ltr}
 .says-run{display:flex;align-items:center;gap:18px}
 .says-track.flow .says-run{width:max-content;animation:sflow var(--dur,90s) linear infinite;will-change:transform;backface-visibility:hidden}
-.says-track.flow .say{flex:0 0 min(340px,74vw);scroll-snap-align:none}
+.says-track.flow .say{flex:0 0 min(340px,74vw);scroll-snap-align:none;contain:layout style}
 @keyframes sflow{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
 .says-track.hold .says-run,.says.off .says-run,html.vopen .says-run{animation-play-state:paused}
 @media(hover:hover){.says-track.flow:hover .says-run{animation-play-state:paused}}
