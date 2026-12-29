@@ -1,4 +1,4 @@
-// آخر نشر من لوحة التحكم: 2026-12-24T16:11:38.803Z
+// آخر نشر من لوحة التحكم: 2026-12-29T16:46:54.886Z
 /* ============================================================
    ده الملف الوحيد اللي بتعدل فيه
    ============================================================ */
@@ -80,7 +80,7 @@ const VERSIONS = {
   "site/icon": 1797699591612,
   "high-dam": 1797699591612,
   "myasthenia-gravis": 1798137452433,
-  "team-brufen": 1798130200492,
+  "team-brufen": 1798562779590,
   "poster-brufen": 1798128694747,
   "flyer-brufen": 1798128694894,
   "brochure-brufen": 1798128695022,
@@ -101,7 +101,7 @@ const VERSIONS = {
 //    الفيديو بيتكتب له video: true وملفه في فولدر video باسم id.mp4
 const WORKS = [
   // ── شغل تيم كامل ──
-  { id: "team-brufen", cat: "team", parts: { poster: [1], flyer: [2], brochure: [3, 4], cards: [5] }, ar: "بروفين", en: "Brufen" },
+  { id: "team-brufen", cat: "team", parts: { poster: [1], flyer: [2], brochure: [3, 4], cards: [5] }, ar: "بروفين", en: "Brufen", arNote: "بوستر، فلاير، بروشور، كروت، بريزنتيشن", enNote: "Poster, flyer, brochure, cards, presentation", deck: "brufen-6" },
   { id: "team-onswik", cat: "team", src: "onswik", parts: { poster: [1], flyer: [2], brochure: [3, 4], cards: [5] }, ar: "Onswik", en: "Onswik", arNote: "بوستر، فلاير، بروشور، كارت شكر", enNote: "Poster, flyer, brochure, thank-you card" },
   { id: "team-foundayo", cat: "team", src: "foundayo", parts: { poster: [4], flyer: [2], brochure: [3], photopoint: [1], stickers: ["foundayo-stickers/1"] }, ar: "Foundayo", en: "Foundayo", arNote: "بوستر، فلاير، بروشور، فوتو بوينت، ستيكرات", enNote: "Poster, flyer, brochure, photo point, stickers" },
   { id: "team-hbv", cat: "team", src: "hbv", parts: { poster: [6], flyer: [1], cards: [2, 3, 4, 5] }, ar: "Hepatitis B", en: "Hepatitis B", arNote: "بوستر، فلاير، كروت عربي وإنجليزي", enNote: "Poster, flyer, cards in Arabic and English" },
@@ -157,6 +157,12 @@ const WORKS = [
   { id: "dental-amalgam", cat: "research", pages: 7, ar: "Dental Amalgam", en: "Dental Amalgam" },
 
   // ── بريزنتيشن ──
+  { id: "brufen-6", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
+  { id: "brufen-5", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
+  { id: "brufen-4", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
+  { id: "brufen-3", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
+  { id: "brufen-2", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
+  { id: "brufen", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
   { id: "fashion", cat: "slides", pages: 5, ar: "Fashion & Style", en: "Fashion & Style" },
   { id: "silent-witness", cat: "slides", pages: 9, ar: "Silent Witness", en: "Silent Witness" },
   { id: "ion-chromatography", cat: "slides", pages: 18, ar: "Ion Chromatography", en: "Ion Chromatography" },
