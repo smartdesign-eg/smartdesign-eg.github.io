@@ -1,4 +1,4 @@
-// آخر نشر من لوحة التحكم: 2026-12-29T17:41:52.139Z
+// آخر نشر من لوحة التحكم: 2026-12-29T17:48:06.631Z
 /* ============================================================
    ده الملف الوحيد اللي بتعدل فيه
    ============================================================ */
@@ -158,13 +158,6 @@ const WORKS = [
 
   // ── بريزنتيشن ──
   { id: "brufen-8", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
-  { id: "brufen-7", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
-  { id: "brufen-6", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
-  { id: "brufen-5", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
-  { id: "brufen-4", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
-  { id: "brufen-3", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
-  { id: "brufen-2", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
-  { id: "brufen", cat: "slides", ar: "بروفين", en: "Brufen", wait: true },
   { id: "fashion", cat: "slides", pages: 5, ar: "Fashion & Style", en: "Fashion & Style" },
   { id: "silent-witness", cat: "slides", pages: 9, ar: "Silent Witness", en: "Silent Witness" },
   { id: "ion-chromatography", cat: "slides", pages: 18, ar: "Ion Chromatography", en: "Ion Chromatography" },
